@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2 "Più spazio" (2026-12-26)
+
+- Avvertenza non medica in cima all'Aiuto, in grande; tolta da Oggi. Resta al primo avvio e nel Profilo
+
 ## 0.1.1 "Anello fermo" (2026-12-26)
 
 - Oggi: anello, stato e titolo restano fermi, scorre solo la lista

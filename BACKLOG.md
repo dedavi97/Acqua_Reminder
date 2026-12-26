@@ -2,7 +2,7 @@
 
 ## Tappe
 
-1. ✓ Web solo locale (0.1.0, ritocchi 0.1.1)
+1. ✓ Web solo locale (0.1.0, ritocchi fino alla 0.1.2)
 2. Statistiche (0.2.0), con la barra in basso: Oggi, "+", Statistiche
 3. Login Google, regole Firestore, sincronizzazione (0.3.0). L'Account si apre dal Profilo. Da valutare: leggere solo gli ultimi 400 giorni
 4. APK con Capacitor, notifiche, login nativo (0.4.0). Prima un prototipo da discutere con Davide
@@ -15,7 +15,7 @@
 - "In pari" entro mezzo bicchiere
 - In alto Aiuto e Profilo; da lì, più avanti, l'Account
 
-- L'obiettivo va sempre accompagnato dall'avvertenza: calcolo approssimativo, non medico. Vale anche per le schermate future
+- Avvertenza "calcolo approssimativo, non medico": prima cosa dell'Aiuto, in grande, più primo avvio e Profilo. Non in Oggi: occupa troppo spazio
 - Sport e Caldo sono secondari: tasti piccoli
 - L'anello resta fermo, scorre la lista
 - Nome mostrato "Acqua Reminder"; repo, cartella e prefissi dei dati non cambiano

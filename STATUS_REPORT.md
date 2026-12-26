@@ -1,6 +1,6 @@
 # Stato del progetto
 
-Versione **0.1.1**, 26 dicembre 2026. Tappa 1 di 5, non ancora pubblicata.
+Versione **0.1.2**, 26 dicembre 2026. Tappa 1 di 5, non ancora pubblicata.
 
 ## Funziona
 

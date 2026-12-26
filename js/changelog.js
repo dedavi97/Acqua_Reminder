@@ -1,6 +1,12 @@
 // Novità mostrate nell'app, in parole semplici. La più recente per prima.
 export const NOVITA = [
   {
+    versione: '0.1.2',
+    nome: 'Più spazio',
+    data: '26 dicembre 2026',
+    voci: ['L’avvertenza “Non è un consiglio medico” è in cima all’Aiuto, in grande. In Oggi c’è più spazio per le bevute.'],
+  },
+  {
     versione: '0.1.1',
     nome: 'Anello fermo',
     data: '26 dicembre 2026',

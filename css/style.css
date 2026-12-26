@@ -105,6 +105,8 @@ input {
 }
 
 /* Aiuto */
+.avvertenza { margin-bottom: 10px; padding: 18px 16px 8px; background: var(--superficie); border: 1px solid var(--testo-tenue); border-radius: var(--raggio); font-size: 17px; }
+.avvertenza h2 { margin-bottom: 8px; font-size: 25px; }
 .aiuto details { border-bottom: 1px solid var(--bordo); }
 .aiuto summary { display: flex; justify-content: space-between; align-items: center; min-height: 54px; font: 600 17px var(--titoli); cursor: pointer; list-style: none; }
 .aiuto summary::-webkit-details-marker { display: none; }
@@ -135,11 +137,10 @@ input {
 .interruttore[aria-checked="true"] > span { border-color: var(--azione); color: var(--azione); }
 .interruttore[aria-checked="true"] > span::before { content: '✓ '; }
 .interruttore[aria-checked="true"] .effetto { display: inline; }
-.avvertenza { display: flex; align-items: center; justify-content: center; min-height: 44px; font-size: 13px; color: var(--testo-tenue); }
 /* L'anello resta fermo e la lista gli scorre sotto. Su schermi bassi (telefono girato) scorre tutto. */
 .fermo { margin: 0 -16px; padding: 0 16px 1px; background: var(--sfondo); }
 @media (min-height: 600px) { .fermo { position: sticky; top: var(--testata); z-index: 7; } }
-.titolo-lista { margin: 4px 4px 8px; }
+.titolo-lista { margin: 10px 4px 8px; }
 .lista { list-style: none; margin: 0; padding: 0; }
 .bevuta {
   display: flex; align-items: center; gap: 14px; min-height: 54px; margin-bottom: 8px; padding: 8px 14px; color: inherit; text-decoration: none;

@@ -296,16 +296,17 @@ test('la lista scorre e l’anello resta fermo; tornando si ritrova il punto', a
   assert.equal(await b.esegui('scrollY'), 300);
 });
 
-test('l’avvertenza c’è al primo avvio, in Oggi, nel Profilo e nell’Aiuto', async () => {
+test('l’avvertenza è la prima cosa dell’Aiuto, c’è al primo avvio e nel Profilo, non in Oggi', async () => {
   await apri();
   await visibile('profilo');
   const vede = async (id) => assert.match(await b.esegui(`document.getElementById('${id}').innerText`), /approssimativ[ao][\s\S]*consiglio medico|consiglio medico[\s\S]*approssimativ[ao]/i, id);
   await vede('profilo');
   await iniziaCon();
-  await vede('oggi');
-  await clicca('.avvertenza');
+  assert.doesNotMatch(await b.esegui(`document.getElementById('oggi').innerText`), /medico/i);
+  await apri('#aiuto');
   await visibile('aiuto');
   await vede('aiuto');
+  assert.ok(await b.esegui(`document.querySelector('#aiuto .sopra-testa').nextElementSibling.matches('.avvertenza')`));
   await apri('#profilo');
   await visibile('profilo');
   await vede('profilo');

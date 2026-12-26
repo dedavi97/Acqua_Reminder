@@ -3,7 +3,7 @@
 Ti ricorda di bere durante la giornata: calcola quanta acqua ti serve, tiene il conto e dice se sei avanti o indietro.
 Web app per il telefono (PWA), funziona anche offline.
 
-Versione attuale: **0.1.1**. Cosa c'è e cosa manca: [STATUS_REPORT.md](STATUS_REPORT.md).
+Versione attuale: **0.1.2**. Cosa c'è e cosa manca: [STATUS_REPORT.md](STATUS_REPORT.md).
 
 L'obiettivo è un calcolo approssimativo per persone in salute, non un consiglio medico. Chi ha problemi di cuore o di reni, o deve limitare i liquidi, segua il proprio medico.
 
