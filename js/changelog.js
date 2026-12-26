@@ -1,6 +1,16 @@
 // Novità mostrate nell'app, in parole semplici. La più recente per prima.
 export const NOVITA = [
   {
+    versione: '0.2.0',
+    nome: 'Tirare le somme',
+    data: '26 dicembre 2026',
+    voci: [
+      'Arrivano le Statistiche: ultimi 7 o 30 giorni, media, giorni a obiettivo e giorni di fila.',
+      'Le tue abitudini: in quali giorni e a che ora bevi di più.',
+      'In basso c’è la barra per passare da Oggi a Statistiche.',
+    ],
+  },
+  {
     versione: '0.1.3',
     nome: 'La tacca',
     data: '26 dicembre 2026',

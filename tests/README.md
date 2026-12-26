@@ -3,6 +3,7 @@
 Dalla cartella del progetto: `npm test`. Nessuna libreria da installare.
 
 - `modello.test.js`: obiettivo, ritmo, promemoria, date, campi scritti
+- `statistiche.test.js`: ogni statistica su dati inventati, con risultati calcolati a mano
 - `progetto.test.js`: versione uguale ovunque, copia offline completa, dati toccati solo da `archivio.js`
 - `browser.test.js`: l'app vera in un Chrome invisibile con profilo temporaneo e orologio finto
 

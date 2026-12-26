@@ -5,12 +5,14 @@ import {
   ripristinata, segnaEliminata, testoMl, totaleMl,
 } from './modello.js';
 import {
-  chiediPersistenza, leggiBevute, leggiBevuteDel, leggiGiornata, leggiProfilo, salvaBevuta, salvaGiornata, salvaProfilo,
+  chiediPersistenza, leggiBevute, leggiBevuteDel, leggiGiornata, leggiGiornate, leggiProfilo, salvaBevuta, salvaGiornata, salvaProfilo,
 } from './archivio.js';
 import { NOVITA } from './changelog.js';
+import { crea } from './elementi.js';
+import { disegnaStatistiche } from './pagina-statistiche.js';
 
 const $ = (id) => document.getElementById(id);
-const PAGINE = ['oggi', 'aggiungi', 'nuova', 'profilo', 'aiuto'];
+const PAGINE = ['oggi', 'aggiungi', 'nuova', 'statistiche', 'profilo', 'aiuto'];
 const MODIFICA = 'modifica-'; // indirizzo #modifica-<id>: stesso modulo di "nuova"
 
 let profilo = null; // null = primo avvio
@@ -21,13 +23,6 @@ let guasto = false;
 let lettura = 0; // conta le riletture: vale solo l'ultima
 let pannelloAtteso = false; // il pannello del + deve essere aperto
 let occupato = false; // sta scrivendo: un doppio tocco non segna due bevute
-
-function crea(tag, classe = '', testo = '') {
-  const e = document.createElement(tag);
-  if (classe) e.className = classe;
-  if (testo) e.textContent = testo;
-  return e;
-}
 
 /* ---------- Avviso in basso ---------- */
 
@@ -99,13 +94,13 @@ async function scriviDati(operazione, seFallisce) {
     return false;
   } finally {
     occupato = false;
-    disegnaOggi();
+    ridisegna();
   }
 }
 
 /* ---------- Pagine ---------- */
 
-// "aggiungi" non è una pagina: è un pannello sopra Oggi.
+// "aggiungi" non è una pagina: è un pannello sopra Oggi o Statistiche.
 function mostraPagina() {
   const richiesta = location.hash.slice(1);
   const daModificare = richiesta.startsWith(MODIFICA) ? richiesta.slice(MODIFICA.length) : null;
@@ -118,12 +113,17 @@ function mostraPagina() {
   else if (!profilo && pagina !== 'aiuto') pagina = 'profilo';
 
   const pannello = pagina === 'aggiungi';
-  if (pannello) pagina = 'oggi';
+  if (pannello) pagina = $('statistiche').hidden ? 'oggi' : 'statistiche';
   const eraNascosta = $(pagina).hidden;
   if (!$('oggi').hidden && pagina !== 'oggi') altezzaOggi = scrollY;
   for (const s of document.querySelectorAll('.pagina')) s.hidden = s.id !== pagina;
   $('testata').hidden = $(pagina).classList.contains('sopra');
-  if (pagina === 'oggi') disegnaOggi();
+  $('menu').hidden = $('testata').hidden || pagina === 'guasto';
+  for (const a of document.querySelectorAll('#menu a')) {
+    if (a.hash === `#${pagina}`) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
+  ridisegna();
   if (pagina === 'bevuta') apriModulo(daModificare ?? 'nuova');
   if (pagina === 'profilo') apriModulo('profilo');
   pannelloAtteso = pannello;
@@ -134,6 +134,16 @@ function mostraPagina() {
 
 // La X fa come il tasto "indietro" del telefono. Sotto c'è sempre Oggi: vedi l'avvio.
 const chiudiPagina = () => history.back();
+
+function ridisegna() {
+  if (!$('oggi').hidden) disegnaOggi();
+  if (!$('statistiche').hidden) mostraStatistiche().catch(console.error);
+}
+
+async function mostraStatistiche() {
+  const [giornate, tutte] = await Promise.all([leggiGiornate(), leggiBevute()]);
+  if (!$('statistiche').hidden) disegnaStatistiche($('statistiche'), { giornate, bevute: tutte, adesso: new Date() });
+}
 
 /* ---------- Oggi ---------- */
 
@@ -207,7 +217,7 @@ async function segna(tipo) {
   const bevuta = nuovaBevuta({ ml: profilo[tipo.misura], tipo: tipo.id }, { id: crypto.randomUUID(), adesso: new Date() });
   if (!await scriviDati(() => salvaBevuta(bevuta), 'Non sono riuscito a segnarla. Riprova.')) return;
   $('aggiungi').close();
-  scrollTo(0, 0); // la bevuta nuova è in cima alla lista
+  if (!$('oggi').hidden) scrollTo(0, 0); // la bevuta nuova è in cima alla lista
   avvisaSegnata(bevuta);
 }
 
@@ -438,6 +448,10 @@ $('elimina').onclick = elimina;
 $('pesoKg').oninput = disegnaScelte;
 for (const b of document.querySelectorAll('[data-sesso]')) b.onclick = () => { modulo.bozza.sesso = b.dataset.sesso; disegnaScelte(); };
 $('riprova').onclick = caricaDati;
+// Oggi sta sempre sotto Statistiche: ci si torna, invece di aprirne un'altra copia.
+for (const a of document.querySelectorAll('a[href="#oggi"]')) {
+  a.onclick = (e) => { e.preventDefault(); if (location.hash !== '#oggi') chiudiPagina(); };
+}
 for (const b of document.querySelectorAll('.pagina [data-chiudi]')) b.onclick = chiudiPagina;
 
 // Il pannello si chiude con la X, toccando fuori, con Esc o con "indietro".
@@ -468,7 +482,7 @@ setInterval(passaIlTempo, 20 * 1000);
 document.addEventListener('visibilitychange', async () => {
   if (document.hidden || occupato || guasto || !profilo) return;
   await rileggi().catch(console.error); // un'altra scheda può aver segnato qualcosa
-  if (!$('oggi').hidden) disegnaOggi();
+  ridisegna();
 });
 
 disegnaInformazioni();

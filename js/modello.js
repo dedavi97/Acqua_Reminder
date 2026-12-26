@@ -235,7 +235,7 @@ export function prossimoPromemoria({ profilo, obiettivoMl, bevutoMl, ultimaIl = 
   return { stato: quando <= adesso ? 'ora' : 'programmato', quando };
 }
 
-// "Rimanda" della notifica (tappa 4): fra 30 minuti, senza registrare nulla.
+// "Rimanda" della notifica (APK): fra 30 minuti, senza registrare nulla.
 export function rimanda(profilo, adesso) {
   const quando = new Date(adesso.getTime() + MINUTI_RIMANDA * MINUTO);
   return quando > finestra(profilo, adesso).fine ? { stato: 'nessuno', quando: null } : { stato: 'programmato', quando };

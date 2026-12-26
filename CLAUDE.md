@@ -11,7 +11,9 @@ Specifica e handover sono in `documenti/`, solo sul PC (il repo è pubblico). Do
 - `js/version.js`: `APP_VERSION`, unico posto. Variabile globale perché la legge anche il service worker
 - `js/modello.js`: obiettivo, ritmo, promemoria, controlli sui campi. Solo funzioni pure
 - `js/archivio.js`: UNICO modulo che legge e scrive i dati (IndexedDB `acqua_reminder_dati`)
-- `js/app.js`: schermate. Pagine scelte dall'hash; `#aggiungi` è un pannello (`<dialog>`) sopra Oggi
+- `js/app.js`: schermate. Pagine scelte dall'hash; `#aggiungi` è un pannello (`<dialog>`) sopra Oggi o Statistiche
+- `js/statistiche.js`: calcoli delle statistiche, solo funzioni pure. `js/pagina-statistiche.js` li disegna (SVG a mano)
+- `js/elementi.js`: `crea()` e `creaSvg()`
 - `js/changelog.js`: novità mostrate nell'Aiuto
 - `service-worker.js`: copia offline, elenco `FILE` da aggiornare per ogni file nuovo
 - `strumenti/`: anteprima, guida del browser per i test, icone. Non fa parte dell'app
@@ -20,7 +22,7 @@ Specifica e handover sono in `documenti/`, solo sul PC (il repo è pubblico). Do
 
 - Bevuta `{ id, creatoIl, modificatoIl, eliminatoIl?, istante, ml, tipo, origine }`. Un'eliminata resta come segno, per la futura sincronizzazione; `leggiTutteLeBevute()` la restituisce, le altre letture no
 - Giornata `{ id: "AAAA-MM-GG", modificatoIl, obiettivoMl, sport, caldo, pesoUsato, sessoUsato }`: si crea alla prima apertura del giorno e si ricalcola solo per oggi
-- Profilo: un solo oggetto, tabella `info`, chiave `profilo`. `convertiProfilo()` trasforma alla lettura il vecchio `intervalloBaseMin` (fino alla 0.1.2) in `pausaMassimaMin`, senza alzare il formato. Nella tappa 3 va applicata anche ai profili che arrivano dall'account
+- Profilo: un solo oggetto, tabella `info`, chiave `profilo`. `convertiProfilo()` trasforma alla lettura il vecchio `intervalloBaseMin` (fino alla 0.1.2) in `pausaMassimaMin`, senza alzare il formato. Con il login va applicata anche ai profili che arrivano dall'account
 
 ## Regole di lavoro
 
@@ -43,4 +45,4 @@ Windows 11, Node 24, Python 3.12. Anteprima: `run.bat`, porta 8440. Test: `npm t
 - **Copia offline:** senza alzare `APP_VERSION` i telefoni non vedono le modifiche. In localhost è spenta; si accende con `/?offline=1`
 - **Mai `toISOString()`** per il giorno: usare `dataLocale()`
 - **Caldo si calcola `* 115 / 100`**, non `* 1.15`, che sbaglia l'arrotondamento
-- All'avvio sotto ogni pagina si mette `#oggi`: per questo chiudere è sempre `history.back()`
+- All'avvio sotto ogni pagina si mette `#oggi`: per questo chiudere è sempre `history.back()`. Chrome tiene 50 voci di cronologia: in una scheda già piena può scartare `#oggi`, e allora "indietro" esce dall'app. Nell'app installata non succede; i test la svuotano ogni volta

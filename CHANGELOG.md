@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 "Tirare le somme" (2026-12-26)
+
+- Statistiche: ultimi 7 e 30 giorni con l'obiettivo di ogni giorno, media, giorni a obiettivo, serie attuale e record, medie per giorno della settimana e per fascia di 3 ore
+- Ogni grafico ha la lettura al tocco e l'elenco dei numeri
+- Barra in basso: Oggi, "+", Statistiche
+
 ## 0.1.3 "La tacca" (2026-12-26)
 
 - Anello: tacca su dove si dovrebbe essere adesso, detta anche ai lettori di schermo

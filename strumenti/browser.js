@@ -62,11 +62,11 @@ export async function apriBrowser() {
     const attesa = attese.get(m.id);
     if (!attesa) return;
     attese.delete(m.id);
-    if (m.error) attesa.no(new Error(m.error.message));
+    if (m.error) attesa.no(new Error(`${m.error.message} (durante: ${attesa.cosa})`));
     else attesa.ok(m.result);
   };
   const comando = (method, params = {}, sessionId) => new Promise((ok, no) => {
-    attese.set(++numero, { ok, no });
+    attese.set(++numero, { ok, no, cosa: `${method} ${params.expression ?? params.url ?? ''}`.slice(0, 200) });
     ws.send(JSON.stringify({ id: numero, method, params, sessionId }));
   });
 

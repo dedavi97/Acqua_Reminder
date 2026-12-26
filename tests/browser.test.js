@@ -26,6 +26,7 @@ beforeEach(async () => {
   await b.invia('Storage.clearDataForOrigin', { origin: URL_APP.slice(0, -1), storageTypes: 'all' });
   await sonoLe('2026-07-10T16:00:00+02:00');
   b.errori.length = 0;
+  await b.invia('Page.resetNavigationHistory'); // Chrome ne tiene 50: piena, scarta #oggi e "indietro" esce dall'app
 });
 
 const rete = (accesa) => b.invia('Network.emulateNetworkConditions', {
@@ -351,6 +352,55 @@ test('l’avvertenza è la prima cosa dell’Aiuto, c’è al primo avvio e nel 
   await vede('profilo');
 });
 
+// Giorni passati inventati: ogni giorno due bevute, sopra o sotto l'obiettivo.
+const riempiGiorni = (n) => b.esegui(`Promise.all([import('/js/archivio.js'), import('/js/modello.js')]).then(async ([a, m]) => {
+  const p = await a.leggiProfilo();
+  for (let i = 1; i <= ${n}; i++) {
+    const d = new Date(); d.setDate(d.getDate() - i); d.setHours(9, 0);
+    await a.salvaGiornata(m.creaGiornata(p, m.dataLocale(d), {}, d));
+    await a.salvaBevuta(m.nuovaBevuta({ ml: 1000, tipo: 'bicchiere' }, { id: 'm' + i, adesso: d }));
+    d.setHours(18);
+    await a.salvaBevuta(m.nuovaBevuta({ ml: i % 3 ? 1500 : 800, tipo: 'bicchiere' }, { id: 's' + i, adesso: d }));
+  }
+})`);
+const titoli = `[...document.querySelectorAll('#statistiche .riquadro-valore')].map((e) => e.textContent)`;
+
+test('statistiche: primo giorno, poi 7 e 30 giorni, lettura al tocco e da tastiera', async () => {
+  await iniziaCon();
+  await clicca('#menu a', 'Statistiche');
+  await b.aspetta(`document.querySelectorAll('#statistiche .riquadro').length === 4`);
+  assert.deepEqual(await b.esegui(titoli), ['–', '–', '0', '0']);
+  await riempiGiorni(40);
+  await apri('#statistiche');
+  await b.aspetta(`document.querySelectorAll('#statistiche .colonne').length === 3`);
+  // Ultimi 6 giorni interi: 4 da 2.500 e 2 da 1.800, obiettivo 2.400.
+  assert.deepEqual(await b.esegui(titoli), ['2.267 ml', '67%', '2', '2']);
+  const lettura = () => b.esegui(`document.querySelector('#statistiche .lettura').textContent`);
+  assert.equal(await lettura(), 'Oggi: 0 ml su 2.400 ml');
+  await b.esegui(`{ const s = document.querySelector('.colonne'); const r = s.getBoundingClientRect(); s.dispatchEvent(new PointerEvent('pointerdown', { clientX: r.left + r.width * 5.5 / 7 })); }`);
+  assert.equal(await lettura(), 'Giovedì 9 lug: 2.500 ml su 2.400 ml ✓');
+  await b.esegui(`document.querySelector('.colonne').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }))`);
+  assert.match(await lettura(), /^Oggi/);
+  await clicca('.periodo .scelta', '30');
+  assert.equal(await b.esegui(`document.querySelector('.colonne').querySelectorAll('.colonna').length`), 30);
+  assert.equal(await b.esegui(`document.querySelector('.numeri').querySelectorAll('li').length`), 30);
+  assert.deepEqual(b.errori, []);
+});
+
+test('statistiche: il + si apre sopra, la bevuta si vede subito, e si torna a Oggi', async () => {
+  await iniziaCon();
+  await clicca('#menu a', 'Statistiche');
+  await visibile('statistiche');
+  await segna('Bicchiere');
+  await b.aspetta(`location.hash === '#statistiche' && document.querySelector('#statistiche .lettura')?.textContent === 'Oggi: 250 ml su 2.400 ml'`);
+  await clicca('#avviso-azione');
+  await b.aspetta(`document.querySelector('#statistiche .lettura').textContent === 'Oggi: 0 ml su 2.400 ml'`);
+  await clicca('#menu a', 'Oggi');
+  await suOggi();
+  assert.equal(await b.esegui(`document.querySelector('#menu [aria-current]').textContent`), 'Oggi');
+  assert.deepEqual(b.errori, []);
+});
+
 test('se l’archivio non si apre lo dice, e Riprova funziona', async () => {
   await iniziaCon();
   await b.esegui(`new Promise((ok) => { const r = indexedDB.open('acqua_reminder_dati'); r.onsuccess = () => {
@@ -372,7 +422,7 @@ test('nessuna schermata esce dai bordi a 360 px', async () => {
     await iniziaCon();
     await segna('Bicchiere');
     await suOggi();
-    for (const pagina of ['oggi', 'aggiungi', 'nuova', 'profilo', 'aiuto']) {
+    for (const pagina of ['oggi', 'aggiungi', 'statistiche', 'nuova', 'profilo', 'aiuto']) {
       await b.esegui(`location.hash = '${pagina}'`);
       await b.aspetta(`location.hash === '#${pagina}'`);
       assert.ok(await b.esegui(`document.documentElement.scrollWidth <= 360`), pagina);

@@ -14,7 +14,10 @@ const FILE = [
   'js/app.js',
   'js/archivio.js',
   'js/changelog.js',
+  'js/elementi.js',
   'js/modello.js',
+  'js/pagina-statistiche.js',
+  'js/statistiche.js',
   'js/version.js',
   'manifest.json',
 ];

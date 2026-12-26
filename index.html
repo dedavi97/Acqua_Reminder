@@ -48,8 +48,9 @@
       </div>
       <ul class="lista" id="lista"></ul>
       <p class="vuoto" id="lista-vuota">Ancora nessuna. Tocca il pulsante + quando bevi.</p>
-      <a class="aggiungi" href="#aggiungi" aria-label="Segna una bevuta"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></a>
     </section>
+
+    <section id="statistiche" class="pagina" aria-label="Statistiche" hidden></section>
 
     <section id="bevuta" class="pagina sopra" hidden>
       <div class="sopra-testa"><h1 id="bevuta-titolo"></h1><button class="tondo" data-chiudi type="button" aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -176,6 +177,13 @@
           <p>Per ora l’app non manda notifiche: l’orario si legge nella pagina Oggi.</p>
         </details>
         <details>
+          <summary>Le statistiche</summary>
+          <p>In alto scegli gli ultimi <strong>7</strong> o <strong>30 giorni</strong>. Le colonne sono quanto hai bevuto, la linea gialla è l’obiettivo di quel giorno. Tocca una colonna, o scorri con il dito, per leggerne il valore.</p>
+          <p>Oggi si vede nel grafico ma non entra nelle medie, perché non è ancora finito. Contano solo i giorni in cui hai aperto l’app.</p>
+          <p><strong>Giorni di fila:</strong> se oggi non sei ancora a obiettivo la serie non è persa, si conta fino a ieri. Un giorno senza aprire l’app la interrompe.</p>
+          <p><strong>Le tue abitudini</strong> usano tutti i giorni passati, non solo il periodo scelto.</p>
+        </details>
+        <details>
           <summary>I tuoi dati</summary>
           <p>Restano solo nel browser di questo dispositivo. Se cancelli i dati del browser o perdi il telefono, li perdi. Il telefono e il PC hanno archivi separati.</p>
         </details>
@@ -202,6 +210,12 @@
       <button class="pulsante secondario" id="riprova" type="button">Riprova</button>
     </section>
   </main>
+
+  <nav class="menu" id="menu" aria-label="Menu principale" hidden>
+    <a href="#oggi">Oggi</a>
+    <a class="aggiungi" href="#aggiungi" aria-label="Segna una bevuta"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></a>
+    <a href="#statistiche">Statistiche</a>
+  </nav>
 
   <dialog class="pannello" id="aggiungi" aria-labelledby="pannello-titolo">
     <div class="pannello-testa"><h2 id="pannello-titolo">Cosa hai bevuto?</h2><button class="tondo" data-chiudi type="button" aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
