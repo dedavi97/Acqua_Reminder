@@ -1,0 +1,25 @@
+# Backlog
+
+## Tappe
+
+1. ✓ Web solo locale (0.1.0)
+2. Statistiche (0.2.0), con la barra in basso: Oggi, "+", Statistiche
+3. Login Google, regole Firestore, sincronizzazione (0.3.0). L'Account si apre dal Profilo. Da valutare: leggere solo gli ultimi 400 giorni
+4. APK con Capacitor, notifiche, login nativo (0.4.0). Prima un prototipo da discutere con Davide
+5. Uso reale e correzioni, fino alla 1.0.0
+
+## Decisioni prese con Davide (26/12/2026)
+
+- Il promemoria si conta dall'ultima bevuta, non da "adesso": altrimenti si sposterebbe sempre in avanti
+- Senza bevute, il primo promemoria è all'inizio della giornata
+- "In pari" entro mezzo bicchiere
+- In alto Aiuto e Profilo; da lì, più avanti, l'Account
+
+## Scelte mie, da confermare con l'uso
+
+- Dal "+" si segnano solo bevute di oggi, mai nel futuro
+- Correggendo i ml di un "Bicchiere", il tipo resta "Bicchiere"
+
+## Fuori dalla v1
+
+Caldo dal meteo, notifiche su iPhone, condivisione, widget, giornata che passa la mezzanotte

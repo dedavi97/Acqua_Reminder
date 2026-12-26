@@ -1,0 +1,165 @@
+// Regole sull'acqua. Tutti i dati sono inventati.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  PROFILO_PREDEFINITO, bevutaDaModulo, calcolaObiettivo, calcolaRitmo, creaGiornata, creaProfilo, dataLocale, istanteLocale,
+  leggiIntero, leggiPeso, limitiGiorno, mlGiaUsati, nuovaBevuta, numero, oraLocale, prossimoPromemoria, rimanda, ripristinata, segnaEliminata,
+} from '../js/modello.js';
+
+process.env.TZ = 'Europe/Rome'; // gli orari qui sotto sono italiani, su qualunque PC
+
+const profilo = { ...PROFILO_PREDEFINITO, pesoKg: 80, sesso: 'M' };
+const alle = (ora, giorno = '2026-07-10') => istanteLocale(giorno, ora);
+
+test('obiettivo: i 5 casi della specifica', () => {
+  for (const [pesoKg, sesso, sport, caldo, atteso] of [
+    [80, 'M', false, false, 2400],
+    [55, 'F', false, false, 1650],
+    [50, 'F', false, false, 1600],
+    [80, 'M', true, true, 3350],
+    [140, 'M', true, true, 4000],
+  ]) assert.equal(calcolaObiettivo({ pesoKg, sesso, sport, caldo }), atteso, `${pesoKg} ${sesso}`);
+});
+
+test('obiettivo: arrotondamento a metà strada e peso con decimali', () => {
+  // (2.000 + 500) × 1,15 = 2.875 esatti: si arrotonda in su. Con "* 1.15" il computer darebbe 2.874,99.
+  assert.equal(calcolaObiettivo({ pesoKg: 60, sesso: 'M', sport: true, caldo: true }), 2900);
+  assert.equal(calcolaObiettivo({ pesoKg: 72.5, sesso: 'M' }), 2200);
+});
+
+test('ritmo: prima, durante e dopo la giornata', () => {
+  const ritmo = (bevutoMl, ora) => calcolaRitmo({ profilo, obiettivoMl: 2400, bevutoMl, adesso: alle(ora) });
+  assert.equal(ritmo(0, '07:59').testo, 'La giornata inizia alle 08:00');
+  assert.equal(ritmo(1200, '15:00').attesoMl, 1200); // esattamente a metà
+  assert.equal(ritmo(1200, '15:00').testo, 'In pari');
+  assert.equal(ritmo(1325, '15:00').testo, 'In pari'); // mezzo bicchiere giusto
+  assert.equal(ritmo(1500, '15:00').testo, 'Avanti di 300 ml');
+  assert.equal(ritmo(750, '15:00').testo, 'Indietro di 450 ml');
+  assert.equal(ritmo(1000, '16:00').testo, 'Indietro di 370 ml'); // 371 arrotondato
+  assert.equal(ritmo(1800, '22:00').testo, 'Giornata finita: hai bevuto 1.800 ml, il 75% dell’obiettivo');
+});
+
+const promemoria = (bevutoMl, ultima, adesso, altro = {}) => {
+  const p = prossimoPromemoria({
+    profilo: { ...profilo, ...altro }, obiettivoMl: 2400, bevutoMl, ultimaIl: ultima && alle(ultima).toISOString(), adesso: alle(adesso),
+  });
+  return [p.stato, p.quando && oraLocale(p.quando)];
+};
+
+test('promemoria: esempio della specifica', () => {
+  assert.deepEqual(promemoria(1000, '16:00', '16:00'), ['programmato', '17:00']);
+});
+
+test('promemoria: l’orario resta fermo mentre il tempo passa, e poi risulta passato', () => {
+  assert.deepEqual(promemoria(1000, '14:00', '14:00'), ['programmato', '15:20']);
+  assert.deepEqual(promemoria(1000, '14:00', '15:19'), ['programmato', '15:20']);
+  assert.deepEqual(promemoria(1000, '14:00', '16:00'), ['ora', '15:20']);
+});
+
+test('promemoria: il primo è all’inizio della giornata', () => {
+  assert.deepEqual(promemoria(0, null, '06:00'), ['programmato', '08:00']);
+  assert.deepEqual(promemoria(0, null, '08:00'), ['ora', '08:00']);
+  assert.deepEqual(promemoria(250, '00:30', '07:00'), ['programmato', '08:00']); // bevuta di notte
+});
+
+test('promemoria: intervallo tra 30 minuti e il doppio di quello base', () => {
+  assert.deepEqual(promemoria(500, '20:30', '20:30'), ['programmato', '21:00']); // sarebbero 11 minuti
+  assert.deepEqual(promemoria(2300, '14:00', '14:00'), ['programmato', '16:30']); // sarebbero 8 ore
+  assert.deepEqual(promemoria(2300, '14:00', '14:00', { intervalloBaseMin: 30 }), ['programmato', '15:00']);
+});
+
+test('promemoria: obiettivo raggiunto o giornata finita', () => {
+  assert.deepEqual(promemoria(2400, '14:00', '14:00'), ['raggiunto', null]);
+  assert.deepEqual(promemoria(1000, '21:45', '21:45'), ['nessuno', null]); // cadrebbe alle 22:15
+  assert.deepEqual(promemoria(1000, '14:00', '22:00'), ['nessuno', null]);
+});
+
+test('rimanda: fra 30 minuti, se la giornata non è finita', () => {
+  assert.equal(oraLocale(rimanda(profilo, alle('16:10')).quando), '16:40');
+  assert.equal(rimanda(profilo, alle('21:40')).stato, 'nessuno');
+});
+
+test('una bevuta alle 00:30 italiane va nel giorno giusto', () => {
+  const istante = alle('00:30').toISOString();
+  assert.equal(istante, '2026-07-09T22:30:00.000Z'); // a Greenwich è ancora il 9
+  assert.equal(dataLocale(new Date(istante)), '2026-07-10');
+  const { da, a } = limitiGiorno('2026-07-10');
+  assert.ok(istante >= da && istante < a);
+  assert.ok(istante >= limitiGiorno('2026-07-09').a);
+});
+
+test('i giorni del cambio dell’ora durano 23 e 25 ore', () => {
+  const ore = (g) => (new Date(limitiGiorno(g).a) - new Date(limitiGiorno(g).da)) / 3600000;
+  assert.equal(ore('2026-03-29'), 23);
+  assert.equal(ore('2026-10-25'), 25);
+});
+
+test('numeri scritti a mano', () => {
+  assert.equal(leggiIntero(' 250 '), 250);
+  assert.equal(leggiIntero('1.500'), 1500);
+  for (const t of ['1.5', '1,5', '-3', '', 'ciao', '12345']) assert.ok(Number.isNaN(leggiIntero(t)), t);
+  assert.equal(leggiPeso('72,5'), 72.5);
+  assert.ok(Number.isNaN(leggiPeso('')));
+  assert.equal(numero(50), '50');
+  assert.equal(numero(12500), '12.500');
+});
+
+const scritto = {
+  pesoKg: '80', sesso: 'M', inizioGiornata: '08:00', fineGiornata: '22:00', mlSorso: '50', mlBicchiere: '250', mlBottiglia: '500', intervalloBaseMin: '75',
+};
+test('profilo: valori giusti e limiti', () => {
+  const { profilo: p, errori } = creaProfilo(scritto, alle('09:00'));
+  assert.deepEqual(errori, []);
+  assert.deepEqual(p, { ...profilo, modificatoIl: alle('09:00').toISOString() });
+  for (const [campo, valore, atteso] of [
+    ['pesoKg', '29', 'pesoKg'], ['pesoKg', '251', 'pesoKg'], ['pesoKg', '', 'pesoKg'], ['sesso', null, 'sesso'], ['fineGiornata', '08:00', 'orari'],
+    ['fineGiornata', '01:00', 'orari'], ['inizioGiornata', '', 'orari'], ['mlSorso', '0', 'mlSorso'], ['mlBottiglia', '2001', 'mlBottiglia'],
+    ['intervalloBaseMin', '29', 'intervalloBaseMin'], ['intervalloBaseMin', '181', 'intervalloBaseMin'],
+  ]) {
+    const r = creaProfilo({ ...scritto, [campo]: valore });
+    assert.equal(r.profilo, null);
+    assert.deepEqual(r.errori.map((e) => e.campo), [atteso], `${campo} ${valore}`);
+  }
+});
+
+test('giornata: porta con sé i dati usati per il calcolo', () => {
+  const g = creaGiornata(profilo, '2026-07-10', { sport: true }, alle('09:00'));
+  assert.deepEqual(g, {
+    id: '2026-07-10', modificatoIl: alle('09:00').toISOString(), obiettivoMl: 2900, sport: true, caldo: false, pesoUsato: 80, sessoUsato: 'M',
+  });
+});
+
+test('bevuta personalizzata: limiti, orario passato e futuro', () => {
+  const crea = (ml, ora) => bevutaDaModulo({ ml, ora }, { id: 'x', adesso: alle('16:00') });
+  const { bevuta } = crea('330', '10:15');
+  assert.deepEqual(bevuta, {
+    id: 'x', creatoIl: alle('16:00').toISOString(), modificatoIl: alle('16:00').toISOString(), istante: alle('10:15').toISOString(), ml: 330, tipo: 'personalizzato', origine: 'app',
+  });
+  assert.equal(crea('330', '16:00').errori.length, 0);
+  assert.equal(crea('330', '16:01').errori[0].campo, 'ora');
+  assert.deepEqual(crea('0', '').errori.map((e) => e.campo), ['ml', 'ora']);
+  assert.equal(crea('2001', '10:00').errori[0].campo, 'ml');
+});
+
+test('correggere una bevuta: resta la stessa, nel suo giorno', () => {
+  const originale = nuovaBevuta({ ml: 250, tipo: 'bicchiere' }, { id: 'a', adesso: new Date(alle('23:50').getTime() + 12345) });
+  const dopo = alle('00:05', '2026-07-11'); // mezzanotte è passata con il modulo aperto
+  const soloMl = bevutaDaModulo({ ml: '300', ora: '23:50' }, { id: 'altro', adesso: dopo, originale }).bevuta;
+  assert.deepEqual(soloMl, { ...originale, ml: 300, modificatoIl: dopo.toISOString() }); // anche i secondi
+  const ora = bevutaDaModulo({ ml: '250', ora: '00:01' }, { id: 'altro', adesso: dopo, originale }).bevuta;
+  assert.equal(ora.istante, alle('00:01').toISOString());
+});
+
+test('eliminare e annullare', () => {
+  const b = nuovaBevuta({ ml: 250, tipo: 'bicchiere' }, { id: 'a', adesso: alle('10:00') });
+  const via = segnaEliminata(b, alle('10:01'));
+  assert.equal(via.eliminatoIl, via.modificatoIl);
+  const torna = ripristinata(via, alle('10:02'));
+  assert.deepEqual(torna, { ...b, modificatoIl: alle('10:02').toISOString() });
+  assert.ok(!('eliminatoIl' in torna));
+});
+
+test('quantità già usate: recenti prima, senza doppioni, solo personalizzate', () => {
+  const b = (ml, ora, tipo = 'personalizzato') => nuovaBevuta({ ml, tipo }, { id: ora, adesso: alle(ora) });
+  assert.deepEqual(mlGiaUsati([b(330, '08:00'), b(200, '09:00'), b(330, '10:00'), b(250, '11:00', 'bicchiere')]), [330, 200]);
+});

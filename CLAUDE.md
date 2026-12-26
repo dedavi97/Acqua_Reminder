@@ -1,0 +1,44 @@
+# Acqua_Reminder: contesto per Claude Code
+
+App di Davide che ricorda di bere. PWA in HTML/CSS/JS puri, nessun framework, nessun build, nessuna dipendenza. GitHub Pages, account dedavi97. Struttura presa da Cono_Diario.
+
+Specifica e handover sono in `documenti/`, solo sul PC (il repo è pubblico). Dove `BACKLOG.md` ("Decisioni prese") e specifica non coincidono, vale il backlog.
+
+## Struttura
+
+- `js/version.js`: `APP_VERSION`, unico posto. Variabile globale perché la legge anche il service worker
+- `js/modello.js`: obiettivo, ritmo, promemoria, controlli sui campi. Solo funzioni pure
+- `js/archivio.js`: UNICO modulo che legge e scrive i dati (IndexedDB `acqua_reminder_dati`)
+- `js/app.js`: schermate. Pagine scelte dall'hash; `#aggiungi` è un pannello (`<dialog>`) sopra Oggi
+- `js/changelog.js`: novità mostrate nell'Aiuto
+- `service-worker.js`: copia offline, elenco `FILE` da aggiornare per ogni file nuovo
+- `strumenti/`: anteprima, guida del browser per i test, icone. Non fa parte dell'app
+
+## Dati (formato 1)
+
+- Bevuta `{ id, creatoIl, modificatoIl, eliminatoIl?, istante, ml, tipo, origine }`. Un'eliminata resta come segno, per la futura sincronizzazione; `leggiTutteLeBevute()` la restituisce, le altre letture no
+- Giornata `{ id: "AAAA-MM-GG", modificatoIl, obiettivoMl, sport, caldo, pesoUsato, sessoUsato }`: si crea alla prima apertura del giorno e si ricalcola solo per oggi
+- Profilo: un solo oggetto, tabella `info`, chiave `profilo`
+
+## Regole di lavoro
+
+- Tappe piccole: versione, test verdi, commit locale. Prima di ogni tappa si discutono i punti aperti
+- PATCH fix, MINOR funzione nuova. Si alza solo se cambia codice eseguito
+- A ogni versione si aggiornano insieme: `version.js`, `changelog.js`, `CHANGELOG.md`, `README.md`, `STATUS_REPORT.md`, `BACKLOG.md`, l'Aiuto in `index.html`
+- **Push solo dopo conferma esplicita di Davide**, che prima prova con `run.bat`. Mai `git add -A`
+- Repo pubblico: dati di prova inventati, email noreply di GitHub (già impostata; dopo un nuovo clone va reimpostata)
+- Davide non è uno sviluppatore: parole semplici ed esempi
+- Colori solo come variabili CSS, mai lo stato affidato al solo colore, pulsanti di almeno 44 px, campi a 16 px
+- Testi dell'utente con `textContent`, mai `innerHTML`
+
+## Ambiente
+
+Windows 11, Node 24, Python 3.12. Anteprima: `run.bat`, porta 8440. Test: `npm test`, porta 8441.
+
+## Trappole
+
+- **Indirizzo condiviso** con le altre app su dedavi97.github.io: cache `acqua-reminder-`, dati `acqua_reminder_`
+- **Copia offline:** senza alzare `APP_VERSION` i telefoni non vedono le modifiche. In localhost è spenta; si accende con `/?offline=1`
+- **Mai `toISOString()`** per il giorno: usare `dataLocale()`
+- **Caldo si calcola `* 115 / 100`**, non `* 1.15`, che sbaglia l'arrotondamento
+- All'avvio sotto ogni pagina si mette `#oggi`: per questo chiudere è sempre `history.back()`

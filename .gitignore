@@ -1,0 +1,19 @@
+# Documenti di lavoro di Davide: solo sul PC, il repo è pubblico
+/documenti/
+
+# Dati personali: mai su git
+/dati/
+/backup/
+acqua_reminder*.json
+
+# Chiavi e APK: mai su git
+*.keystore
+*.jks
+*.apk
+
+# File di sistema e temporanei
+.DS_Store
+Thumbs.db
+node_modules/
+__pycache__/
+*.log
