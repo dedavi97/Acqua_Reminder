@@ -1,6 +1,6 @@
 # Stato del progetto
 
-Versione **0.1.3**, 26 dicembre 2026. Tappa 1 di 5. Sul sito c'è la 0.1.2.
+Versione **0.1.3**, 26 dicembre 2026. Tappa 1 di 5.
 
 ## Funziona
 
@@ -11,7 +11,6 @@ Versione **0.1.3**, 26 dicembre 2026. Tappa 1 di 5. Sul sito c'è la 0.1.2.
 
 ## Da fare
 
-- Prova della 0.1.3 in locale, poi pubblicazione
 - Tappe 2-5: vedi `BACKLOG.md`
 
 ## Limiti attuali
