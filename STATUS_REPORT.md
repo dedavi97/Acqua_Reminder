@@ -1,6 +1,6 @@
 # Stato del progetto
 
-Versione **0.2.0**, 26 dicembre 2026. Tappa 2 di 5, non ancora pubblicata.
+Versione **0.2.0**, 26 dicembre 2026. Tappa 2 di 5.
 
 ## Funziona
 
@@ -12,7 +12,6 @@ Versione **0.2.0**, 26 dicembre 2026. Tappa 2 di 5, non ancora pubblicata.
 
 ## Da fare
 
-- Prova della 0.2.0 in locale, poi pubblicazione
 - Prototipo APK con le notifiche, poi il resto: vedi `BACKLOG.md`
 
 ## Limiti attuali
