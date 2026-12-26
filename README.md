@@ -3,14 +3,14 @@
 Ti ricorda di bere durante la giornata: calcola quanta acqua ti serve, tiene il conto e dice se sei avanti o indietro.
 Web app per il telefono (PWA), funziona anche offline.
 
-Versione attuale: **0.1.2**. Cosa c'è e cosa manca: [STATUS_REPORT.md](STATUS_REPORT.md).
+Versione attuale: **0.1.3**. Cosa c'è e cosa manca: [STATUS_REPORT.md](STATUS_REPORT.md).
 
 L'obiettivo è un calcolo approssimativo per persone in salute, non un consiglio medico. Chi ha problemi di cuore o di reni, o deve limitare i liquidi, segua il proprio medico.
 
 ## Uso
 
 - **Sul PC:** doppio clic su `run.bat` (serve Python).
-- **Sul telefono:** https://dedavi97.github.io/Acqua_Reminder/, dopo la pubblicazione.
+- **Sul telefono:** https://dedavi97.github.io/Acqua_Reminder/ con Chrome, poi menu → "Aggiungi a schermata Home" o "Installa app".
 
 L'anteprima sul PC e il telefono hanno archivi separati.
 

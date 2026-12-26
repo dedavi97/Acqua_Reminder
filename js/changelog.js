@@ -1,6 +1,16 @@
 // Novità mostrate nell'app, in parole semplici. La più recente per prima.
 export const NOVITA = [
   {
+    versione: '0.1.3',
+    nome: 'La tacca',
+    data: '26 dicembre 2026',
+    voci: [
+      'Una tacca gialla sull’anello mostra dove dovresti essere adesso.',
+      'Nel Profilo c’è la “Pausa massima tra i promemoria” al posto dell’intervallo base. Il tuo valore è già convertito: i promemoria restano agli stessi orari.',
+      'L’Aiuto spiega con un esempio come si calcola il prossimo promemoria.',
+    ],
+  },
+  {
     versione: '0.1.2',
     nome: 'Più spazio',
     data: '26 dicembre 2026',

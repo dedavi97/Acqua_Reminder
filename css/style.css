@@ -13,6 +13,7 @@
   --azione-scura: #3a8fc0;
   --azione-velo: #5fb8e824;
   --su-azione: #06202e;
+  --tacca: #f5c451;         /* dove dovresti essere adesso, sull'anello */
   --pericolo: #f0705c;      /* errori ed eliminazione */
   --pericolo-velo: #f0705c24;
   --raggio: 14px;
@@ -122,6 +123,8 @@ input {
 .quadro .giro { stroke: var(--superficie-alta); }
 .quadro .arco { stroke: var(--azione); transition: stroke-dashoffset .35s ease; }
 .quadro .arco.niente { visibility: hidden; }
+.quadro .tacca { stroke: var(--tacca); stroke-width: 5; stroke-linecap: butt; }
+.quadro .tacca-bordo { stroke: var(--sfondo); stroke-width: 11; stroke-linecap: butt; } /* stacco scuro: si vede anche sull'azzurro */
 @media (prefers-reduced-motion: reduce) { .quadro .arco { transition: none; } }
 .quadro-bevuto { font: 700 40px/1.05 var(--titoli); font-variant-numeric: tabular-nums; }
 .quadro-obiettivo { font-size: 16px; color: var(--testo-tenue); }

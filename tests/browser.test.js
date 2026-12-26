@@ -228,6 +228,45 @@ test('giorno nuovo: riparte da zero, e cambiare profilo non tocca ieri', async (
   assert.deepEqual(b.errori, []);
 });
 
+const gradi = () => b.esegui(`Number(/rotate\\(([\\d.]+)/.exec(document.getElementById('tacca').getAttribute('transform'))[1])`);
+const etichetta = () => b.esegui(`document.getElementById('quadro').getAttribute('aria-label')`);
+test('la tacca segue l’ora, anche con la pagina aperta, e sta sopra il riempimento', async () => {
+  await sonoLe('2026-07-10T07:30:00+02:00');
+  await iniziaCon();
+  assert.equal(await gradi(), 0);
+  await sonoLe('2026-07-10T15:00:00+02:00');
+  await apri();
+  await visibile('oggi');
+  assert.ok(Math.abs(await gradi() - 180) < 0.5);
+  assert.equal(await etichetta(), 'Bevuti 0 di 2.400 ml, 0%. Dovresti essere a 1.200 ml');
+  await b.esegui(`globalThis.spostamento += 3.5 * 3600 * 1000; document.dispatchEvent(new Event('visibilitychange'))`);
+  await b.aspetta(`document.getElementById('quadro').getAttribute('aria-label').endsWith('Dovresti essere a 1.800 ml')`);
+  assert.ok(Math.abs(await gradi() - 270) < 0.5);
+  assert.ok(await b.esegui(`!!(document.getElementById('arco').compareDocumentPosition(document.getElementById('tacca')) & Node.DOCUMENT_POSITION_FOLLOWING)`));
+  await sonoLe('2026-07-10T22:30:00+02:00');
+  await apri();
+  await visibile('oggi');
+  assert.equal(await gradi(), 360);
+});
+
+test('un profilo salvato dalla 0.1.2 si converte da solo, senza cambiare gli orari', async () => {
+  await iniziaCon();
+  await b.esegui(`new Promise((ok) => { const r = indexedDB.open('acqua_reminder_dati'); r.onsuccess = () => {
+    const t = r.result.transaction('info', 'readwrite'); const s = t.objectStore('info');
+    s.get('profilo').onsuccess = (e) => { const { pausaMassimaMin, ...p } = e.target.result; s.put({ ...p, intervalloBaseMin: 40 }, 'profilo'); };
+    t.oncomplete = () => { r.result.close(); ok(); }; }; })`);
+  await apri();
+  await visibile('oggi');
+  const salvato = await b.esegui(`new Promise((ok) => { const r = indexedDB.open('acqua_reminder_dati'); r.onsuccess = () => {
+    r.result.transaction('info').objectStore('info').get('profilo').onsuccess = (e) => { r.result.close(); ok(e.target.result); }; }; })`);
+  assert.equal(salvato.pausaMassimaMin, 80);
+  assert.ok(!('intervalloBaseMin' in salvato));
+  await b.esegui(`location.hash = 'profilo'`);
+  await visibile('profilo');
+  assert.equal(await b.esegui(`document.getElementById('pausaMassimaMin').value`), '80');
+  assert.deepEqual(b.errori, []);
+});
+
 test('obiettivo raggiunto e fine giornata', async () => {
   await iniziaCon({ peso: '50', sesso: 'Femmina' });
   for (let i = 1; i <= 4; i++) {

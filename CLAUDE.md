@@ -20,7 +20,7 @@ Specifica e handover sono in `documenti/`, solo sul PC (il repo è pubblico). Do
 
 - Bevuta `{ id, creatoIl, modificatoIl, eliminatoIl?, istante, ml, tipo, origine }`. Un'eliminata resta come segno, per la futura sincronizzazione; `leggiTutteLeBevute()` la restituisce, le altre letture no
 - Giornata `{ id: "AAAA-MM-GG", modificatoIl, obiettivoMl, sport, caldo, pesoUsato, sessoUsato }`: si crea alla prima apertura del giorno e si ricalcola solo per oggi
-- Profilo: un solo oggetto, tabella `info`, chiave `profilo`
+- Profilo: un solo oggetto, tabella `info`, chiave `profilo`. `convertiProfilo()` trasforma alla lettura il vecchio `intervalloBaseMin` (fino alla 0.1.2) in `pausaMassimaMin`, senza alzare il formato. Nella tappa 3 va applicata anche ai profili che arrivano dall'account
 
 ## Regole di lavoro
 

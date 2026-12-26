@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3 "La tacca" (2026-12-26)
+
+- Anello: tacca su dove si dovrebbe essere adesso, detta anche ai lettori di schermo
+- Profilo: `pausaMassimaMin` (30-360, iniziale 150) al posto di `intervalloBaseMin`; i profili già salvati si convertono alla lettura (valore × 2), gli orari non cambiano
+- Aiuto: "Come si calcola il prossimo promemoria"
+
 ## 0.1.2 "Più spazio" (2026-12-26)
 
 - Avvertenza non medica in cima all'Aiuto, in grande; tolta da Oggi. Resta al primo avvio e nel Profilo

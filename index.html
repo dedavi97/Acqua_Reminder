@@ -31,7 +31,7 @@
     <section id="oggi" class="pagina" hidden>
       <div class="fermo">
       <div class="quadro" id="quadro" role="img">
-        <svg viewBox="0 0 232 232"><circle class="giro" cx="116" cy="116" r="107"/><circle class="arco" id="arco" cx="116" cy="116" r="107" pathLength="100" stroke-dasharray="100"/></svg>
+        <svg viewBox="0 0 232 232"><circle class="giro" cx="116" cy="116" r="107"/><circle class="arco" id="arco" cx="116" cy="116" r="107" pathLength="100" stroke-dasharray="100"/><g id="tacca"><path class="tacca-bordo" d="M213 116h20"/><path class="tacca" d="M214 116h18"/></g></svg>
         <span class="quadro-bevuto" id="bevuto"></span>
         <span class="quadro-obiettivo" id="obiettivo"></span>
         <span class="quadro-percento" id="percento"></span>
@@ -114,11 +114,11 @@
             <input id="mlBottiglia" inputmode="numeric" autocomplete="off">
             <p class="errore" role="alert"></p>
           </div>
-          <div class="campo" data-campo="intervalloBaseMin">
-            <label class="etichetta" for="intervalloBaseMin">Intervallo base tra i promemoria (minuti)</label>
-            <input id="intervalloBaseMin" inputmode="numeric" autocomplete="off">
+          <div class="campo" data-campo="pausaMassimaMin">
+            <label class="etichetta" for="pausaMassimaMin">Pausa massima tra i promemoria (minuti)</label>
+            <input id="pausaMassimaMin" inputmode="numeric" autocomplete="off">
             <p class="errore" role="alert"></p>
-            <p class="nota">Tra una bevuta e il promemoria dopo passa al massimo il doppio di questo tempo.</p>
+            <p class="nota">Anche se sei avanti, non passerà mai più di questo tempo tra un promemoria e l’altro.</p>
           </div>
         </div>
         <p class="nota"><strong>È un calcolo approssimativo, non un consiglio medico.</strong> Vale per persone in salute: chi ha problemi di cuore o di reni, o deve limitare i liquidi, segua il proprio medico.</p>
@@ -159,13 +159,21 @@
         <details>
           <summary>Avanti, indietro, in pari</summary>
           <p>L’obiettivo è distribuito in modo uniforme tra l’inizio e la fine della giornata. A metà giornata dovresti essere a metà obiettivo: se hai bevuto di più sei avanti, se hai bevuto di meno sei indietro.</p>
+          <p>La <strong>tacca gialla</strong> sull’anello segna dove dovresti essere adesso. Se l’azzurro la supera, sei avanti.</p>
           <p>Fino a mezzo bicchiere di differenza sei <strong>In pari</strong>.</p>
         </details>
         <details>
-          <summary>Il prossimo promemoria</summary>
-          <p>Il primo è all’inizio della giornata. Dopo ogni bevuta, l’app divide il tempo che resta per i bicchieri che mancano.</p>
-          <p>Esempio: alle 16:00 bevi e ti mancano 1.400 ml, cioè 6 bicchieri. Fino alle 22:00 restano 6 ore, quindi il prossimo promemoria è alle 17:00.</p>
-          <p>Tra una bevuta e il promemoria passano sempre almeno 30 minuti. Per ora l’app non manda notifiche: l’orario si legge nella pagina Oggi.</p>
+          <summary>Come si calcola il prossimo promemoria</summary>
+          <p>L’app guarda quanto ti manca all’obiettivo e quanti bicchieri sono. Poi prende il tempo che resta dall’ultima bevuta alla fine della giornata e lo divide per quei bicchieri.</p>
+          <p>Esempio: l’obiettivo è 2.400 ml, ne hai bevuti 1.000, il bicchiere è da 250 ml e la giornata finisce alle 22:00. L’ultima bevuta è delle 16:00.</p>
+          <ul>
+            <li>Mancano 1.400 ml, cioè <strong>6 bicchieri</strong>.</li>
+            <li>Dalle 16:00 alle 22:00 ci sono <strong>360 minuti</strong>.</li>
+            <li>360 diviso 6 fa 60 minuti: il prossimo promemoria è alle <strong>17:00</strong>.</li>
+          </ul>
+          <p>Non passano mai meno di 30 minuti, né più della <strong>pausa massima</strong> che scegli nel Profilo. Il primo promemoria del giorno è all’inizio della giornata.</p>
+          <p><strong>Perché è diverso da “Indietro” e “Avanti”?</strong> Quelli ti confrontano con dove dovresti essere adesso, cioè con la tacca. Il promemoria invece guarda in avanti: quanto ti manca da qui a fine giornata.</p>
+          <p>Per ora l’app non manda notifiche: l’orario si legge nella pagina Oggi.</p>
         </details>
         <details>
           <summary>I tuoi dati</summary>

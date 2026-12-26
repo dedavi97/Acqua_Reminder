@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  PROFILO_PREDEFINITO, bevutaDaModulo, calcolaObiettivo, calcolaRitmo, creaGiornata, creaProfilo, dataLocale, istanteLocale,
+  PROFILO_PREDEFINITO, bevutaDaModulo, calcolaObiettivo, calcolaRitmo, convertiProfilo, creaGiornata, creaProfilo, dataLocale, istanteLocale,
   leggiIntero, leggiPeso, limitiGiorno, mlGiaUsati, nuovaBevuta, numero, oraLocale, prossimoPromemoria, rimanda, ripristinata, segnaEliminata,
 } from '../js/modello.js';
 
@@ -30,6 +30,8 @@ test('obiettivo: arrotondamento a metà strada e peso con decimali', () => {
 test('ritmo: prima, durante e dopo la giornata', () => {
   const ritmo = (bevutoMl, ora) => calcolaRitmo({ profilo, obiettivoMl: 2400, bevutoMl, adesso: alle(ora) });
   assert.equal(ritmo(0, '07:59').testo, 'La giornata inizia alle 08:00');
+  assert.equal(ritmo(0, '07:59').attesoMl, 0);
+  assert.equal(ritmo(0, '22:00').attesoMl, 2400);
   assert.equal(ritmo(1200, '15:00').attesoMl, 1200); // esattamente a metà
   assert.equal(ritmo(1200, '15:00').testo, 'In pari');
   assert.equal(ritmo(1325, '15:00').testo, 'In pari'); // mezzo bicchiere giusto
@@ -62,10 +64,11 @@ test('promemoria: il primo è all’inizio della giornata', () => {
   assert.deepEqual(promemoria(250, '00:30', '07:00'), ['programmato', '08:00']); // bevuta di notte
 });
 
-test('promemoria: intervallo tra 30 minuti e il doppio di quello base', () => {
+test('promemoria: mai meno di 30 minuti, mai più della pausa massima', () => {
   assert.deepEqual(promemoria(500, '20:30', '20:30'), ['programmato', '21:00']); // sarebbero 11 minuti
   assert.deepEqual(promemoria(2300, '14:00', '14:00'), ['programmato', '16:30']); // sarebbero 8 ore
-  assert.deepEqual(promemoria(2300, '14:00', '14:00', { intervalloBaseMin: 30 }), ['programmato', '15:00']);
+  assert.deepEqual(promemoria(2300, '14:00', '14:00', { pausaMassimaMin: 60 }), ['programmato', '15:00']);
+  assert.deepEqual(promemoria(2300, '14:00', '14:00', { pausaMassimaMin: 360 }), ['programmato', '20:00']);
 });
 
 test('promemoria: obiettivo raggiunto o giornata finita', () => {
@@ -105,7 +108,7 @@ test('numeri scritti a mano', () => {
 });
 
 const scritto = {
-  pesoKg: '80', sesso: 'M', inizioGiornata: '08:00', fineGiornata: '22:00', mlSorso: '50', mlBicchiere: '250', mlBottiglia: '500', intervalloBaseMin: '75',
+  pesoKg: '80', sesso: 'M', inizioGiornata: '08:00', fineGiornata: '22:00', mlSorso: '50', mlBicchiere: '250', mlBottiglia: '500', pausaMassimaMin: '150',
 };
 test('profilo: valori giusti e limiti', () => {
   const { profilo: p, errori } = creaProfilo(scritto, alle('09:00'));
@@ -114,12 +117,22 @@ test('profilo: valori giusti e limiti', () => {
   for (const [campo, valore, atteso] of [
     ['pesoKg', '29', 'pesoKg'], ['pesoKg', '251', 'pesoKg'], ['pesoKg', '', 'pesoKg'], ['sesso', null, 'sesso'], ['fineGiornata', '08:00', 'orari'],
     ['fineGiornata', '01:00', 'orari'], ['inizioGiornata', '', 'orari'], ['mlSorso', '0', 'mlSorso'], ['mlBottiglia', '2001', 'mlBottiglia'],
-    ['intervalloBaseMin', '29', 'intervalloBaseMin'], ['intervalloBaseMin', '181', 'intervalloBaseMin'],
+    ['pausaMassimaMin', '29', 'pausaMassimaMin'], ['pausaMassimaMin', '361', 'pausaMassimaMin'],
   ]) {
     const r = creaProfilo({ ...scritto, [campo]: valore });
     assert.equal(r.profilo, null);
     assert.deepEqual(r.errori.map((e) => e.campo), [atteso], `${campo} ${valore}`);
   }
+});
+
+test('profilo della 0.1.2: la pausa massima è il doppio del vecchio intervallo', () => {
+  const { pausaMassimaMin, ...resto } = profilo;
+  for (const [vecchio, atteso] of [[30, 60], [75, 150], [180, 360]]) {
+    assert.deepEqual(convertiProfilo({ ...resto, modificatoIl: 'x', intervalloBaseMin: vecchio }), { ...resto, modificatoIl: 'x', pausaMassimaMin: atteso });
+  }
+  assert.equal(convertiProfilo(profilo), profilo); // già a posto: non si tocca
+  assert.deepEqual(convertiProfilo({ ...profilo, pausaMassimaMin: 90, intervalloBaseMin: 75 }), { ...profilo, pausaMassimaMin: 90 });
+  assert.equal(convertiProfilo(null), null);
 });
 
 test('giornata: porta con sé i dati usati per il calcolo', () => {

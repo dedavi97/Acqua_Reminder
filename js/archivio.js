@@ -1,6 +1,6 @@
 // UNICO modulo che legge e scrive i dati (IndexedDB).
 // Il resto dell'app usa solo le funzioni esportate qui.
-import { TIPO_DATI, VERSIONE_DATI, limitiGiorno } from './modello.js';
+import { TIPO_DATI, VERSIONE_DATI, convertiProfilo, limitiGiorno } from './modello.js';
 
 // Nome proprio dell'app: le altre app su dedavi97.github.io condividono
 // lo stesso spazio del browser.
@@ -81,7 +81,12 @@ export const leggiGiornata = async (giorno) => (await leggi('giornate', (t) => t
 export const leggiGiornate = () => leggi('giornate', (t) => t.getAll());
 export const salvaGiornata = (giornata) => scrivi(['giornate'], (t) => t('giornate').put(giornata));
 
-export const leggiProfilo = async () => (await leggi('info', (t) => t.get('profilo'))) ?? null;
+export async function leggiProfilo() {
+  const salvato = (await leggi('info', (t) => t.get('profilo'))) ?? null;
+  const profilo = convertiProfilo(salvato);
+  if (profilo !== salvato) await scrivi(['info'], (t) => t('info').put(profilo, 'profilo'));
+  return profilo;
+}
 
 // Il profilo e l'obiettivo di oggi cambiano insieme. I giorni passati non si toccano.
 export const salvaProfilo = (profilo, giornata) => scrivi(['info', 'giornate'], (t) => {

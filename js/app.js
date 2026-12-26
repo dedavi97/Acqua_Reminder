@@ -146,7 +146,6 @@ function disegnaOggi() {
   $('bevuto').textContent = numero(bevutoMl);
   $('obiettivo').textContent = `/ ${testoMl(obiettivoMl)}`;
   $('percento').textContent = `${percento}%`;
-  $('quadro').setAttribute('aria-label', `Bevuti ${numero(bevutoMl)} di ${testoMl(obiettivoMl)}, ${percento}%`);
   $('arco').style.strokeDashoffset = 100 - Math.min(percento, 100);
   $('arco').classList.toggle('niente', percento === 0); // altrimenti la punta arrotondata si vede anche a zero
 
@@ -154,6 +153,10 @@ function disegnaOggi() {
   const scrivi = (id, testo) => { if ($(id).textContent !== testo) $(id).textContent = testo; };
   const ritmo = calcolaRitmo({ profilo, obiettivoMl, bevutoMl, adesso });
   scrivi('ritmo', ritmo.testo);
+  // La tacca: dove dovresti essere adesso.
+  $('tacca').setAttribute('transform', `rotate(${(ritmo.attesoMl / obiettivoMl) * 360} 116 116)`);
+  const atteso = testoMl(Math.round(ritmo.attesoMl / 10) * 10);
+  $('quadro').setAttribute('aria-label', `Bevuti ${numero(bevutoMl)} di ${testoMl(obiettivoMl)}, ${percento}%. Dovresti essere a ${atteso}`);
   const { stato, quando } = prossimoPromemoria({ profilo, obiettivoMl, bevutoMl, ultimaIl: bevute[0]?.istante, adesso });
   scrivi('promemoria', {
     raggiunto: 'Obiettivo raggiunto 🎉',
@@ -218,7 +221,7 @@ function avvisaSegnata(bevuta) {
 /* ---------- Moduli: bevuta e profilo ---------- */
 
 const CAMPI_BEVUTA = ['ml', 'ora'];
-const CAMPI_PROFILO = ['pesoKg', 'inizioGiornata', 'fineGiornata', 'mlSorso', 'mlBicchiere', 'mlBottiglia', 'intervalloBaseMin'];
+const CAMPI_PROFILO = ['pesoKg', 'inizioGiornata', 'fineGiornata', 'mlSorso', 'mlBicchiere', 'mlBottiglia', 'pausaMassimaMin'];
 
 // Una bozza per ogni modulo aperto, così uscendo per sbaglio non si perde nulla.
 // La chiave è "nuova", "profilo" o l'id della bevuta.

@@ -20,7 +20,7 @@ export const PROFILO_PREDEFINITO = {
   mlSorso: 50,
   mlBicchiere: 250,
   mlBottiglia: 500,
-  intervalloBaseMin: 75,
+  pausaMassimaMin: 150,
   promemoriaAttivi: true,
 };
 
@@ -115,8 +115,8 @@ export function creaProfilo(bozza, adesso = new Date()) {
     misure[misura] = leggiIntero(bozza[misura]);
     if (!tra(misure[misura], 1, 2000)) errore(misura, 'Da 1 a 2.000 ml.');
   }
-  const intervalloBaseMin = leggiIntero(bozza.intervalloBaseMin);
-  if (!tra(intervalloBaseMin, 30, 180)) errore('intervalloBaseMin', 'Da 30 a 180 minuti.');
+  const pausaMassimaMin = leggiIntero(bozza.pausaMassimaMin);
+  if (!tra(pausaMassimaMin, 30, 360)) errore('pausaMassimaMin', 'Da 30 a 360 minuti.');
 
   if (errori.length) return { profilo: null, errori };
   return {
@@ -128,10 +128,18 @@ export function creaProfilo(bozza, adesso = new Date()) {
       inizioGiornata: bozza.inizioGiornata,
       fineGiornata: bozza.fineGiornata,
       ...misure,
-      intervalloBaseMin,
+      pausaMassimaMin,
       promemoriaAttivi: bozza.promemoriaAttivi ?? true,
     },
   };
+}
+
+// Fino alla 0.1.2 c'era intervalloBaseMin e la pausa massima era il suo doppio.
+// Un profilo già a posto torna identico. modificatoIl non cambia: non è una scelta di chi usa l'app.
+export function convertiProfilo(profilo) {
+  if (!profilo || !('intervalloBaseMin' in profilo)) return profilo;
+  const { intervalloBaseMin, ...resto } = profilo;
+  return { ...resto, pausaMassimaMin: resto.pausaMassimaMin ?? intervalloBaseMin * 2 };
 }
 
 export function nuovaBevuta({ ml, tipo, istante, origine = 'app' }, { id, adesso }) {
@@ -220,7 +228,7 @@ export function prossimoPromemoria({ profilo, obiettivoMl, bevutoMl, ultimaIl = 
     const ultima = new Date(ultimaIl);
     const tappe = Math.ceil(rimanente / profilo.mlBicchiere);
     const minuti = (fine - Math.max(ultima, inizio)) / MINUTO / tappe;
-    const intervallo = Math.max(INTERVALLO_MINIMO, Math.min(minuti, 2 * profilo.intervalloBaseMin));
+    const intervallo = Math.max(INTERVALLO_MINIMO, Math.min(minuti, profilo.pausaMassimaMin));
     quando = new Date(Math.max(inizio, ultima.getTime() + Math.round(intervallo) * MINUTO));
   }
   if (quando > fine) return { stato: 'nessuno', quando: null };
