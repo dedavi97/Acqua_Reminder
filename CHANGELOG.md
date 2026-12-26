@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1 "Anello fermo" (2026-12-26)
+
+- Oggi: anello, stato e titolo restano fermi, scorre solo la lista
+- Sport e Caldo ridotti a tasti piccoli
+- Avvertenza "stima approssimativa, non è un consiglio medico" in Oggi, primo avvio, Profilo e Aiuto
+- Nome mostrato nell'app: "Acqua Reminder", senza underscore
+
 ## 0.1.0 "Primo sorso" (2026-12-26)
 
 - Primo avvio e profilo: peso, sesso, orari della giornata, misure, intervallo base

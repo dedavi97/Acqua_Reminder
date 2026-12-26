@@ -77,7 +77,7 @@ async function segna(nome) {
 test('primo avvio: errori, anteprima e obiettivo', async () => {
   await apri('#nuova'); // qualunque indirizzo porta al benvenuto
   await visibile('profilo');
-  assert.equal(await testo('profilo-titolo'), 'Benvenuto in Acqua_Reminder');
+  assert.equal(await testo('profilo-titolo'), 'Benvenuto in Acqua Reminder');
   await clicca('#profilo-salva');
   assert.equal(await b.esegui(`[...document.querySelectorAll('#profilo .errore')].filter((e) => e.textContent).length`), 2);
   await scrivi('pesoKg', '80');
@@ -268,6 +268,47 @@ test('riaprire il + appena chiuso con indietro non torna indietro due volte', as
   await b.esegui(`addEventListener('hashchange', () => document.querySelector('.aggiungi').click(), { once: true }); history.back()`);
   await pausa(400);
   assert.ok(await b.esegui(`location.hash === '#aggiungi' && document.getElementById('aggiungi').open`));
+});
+
+test('la lista scorre e l’anello resta fermo; tornando si ritrova il punto', async () => {
+  await iniziaCon();
+  await b.esegui(`Promise.all([import('/js/archivio.js'), import('/js/modello.js')]).then(async ([a, m]) => {
+    for (let i = 0; i < 20; i++) await a.salvaBevuta(m.nuovaBevuta({ ml: 50, tipo: 'sorso' }, { id: 'b' + i, adesso: new Date(Date.now() - i * 60000) }));
+  })`);
+  await apri();
+  await quante(20);
+  const alto = (s) => b.esegui(`Math.round(document.querySelector('${s}').getBoundingClientRect().top)`);
+  const [anello, riga] = [await alto('#quadro'), await alto('.bevuta')];
+  // Con #oggi nell'indirizzo il browser può saltare da solo alla sezione: la prima riga deve restare visibile.
+  await b.esegui(`document.getElementById('oggi').scrollIntoView()`);
+  assert.equal(await b.esegui('scrollY'), 0);
+  await b.esegui(`scrollTo(0, 300)`);
+  assert.equal(await alto('#quadro'), anello);
+  assert.equal(await alto('.bevuta'), riga - 300);
+  // L'ultima riga si raggiunge e non resta sotto il +.
+  await b.esegui(`scrollTo(0, 99999)`);
+  assert.ok(await b.esegui(`[...document.querySelectorAll('.bevuta')].at(-1).getBoundingClientRect().bottom <= document.querySelector('.aggiungi').getBoundingClientRect().top`));
+  await b.esegui(`scrollTo(0, 300)`);
+  await clicca('.bevuta');
+  await visibile('bevuta');
+  await b.esegui('history.back()');
+  await suOggi();
+  assert.equal(await b.esegui('scrollY'), 300);
+});
+
+test('l’avvertenza c’è al primo avvio, in Oggi, nel Profilo e nell’Aiuto', async () => {
+  await apri();
+  await visibile('profilo');
+  const vede = async (id) => assert.match(await b.esegui(`document.getElementById('${id}').innerText`), /approssimativ[ao][\s\S]*consiglio medico|consiglio medico[\s\S]*approssimativ[ao]/i, id);
+  await vede('profilo');
+  await iniziaCon();
+  await vede('oggi');
+  await clicca('.avvertenza');
+  await visibile('aiuto');
+  await vede('aiuto');
+  await apri('#profilo');
+  await visibile('profilo');
+  await vede('profilo');
 });
 
 test('se l’archivio non si apre lo dice, e Riprova funziona', async () => {

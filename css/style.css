@@ -16,6 +16,7 @@
   --pericolo: #f0705c;      /* errori ed eliminazione */
   --pericolo-velo: #f0705c24;
   --raggio: 14px;
+  --testata: 74px;
   --fondo: env(safe-area-inset-bottom, 0px);
   --corpo: Nunito, system-ui, sans-serif;
   --titoli: 'Baloo 2', Nunito, system-ui, sans-serif;
@@ -38,7 +39,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 /* Testata */
 .testata {
   position: sticky; top: 0; z-index: 8; display: flex; justify-content: space-between; align-items: center; gap: 8px;
-  padding: 16px 16px 14px; background: linear-gradient(var(--sfondo) 80%, transparent);
+  height: var(--testata); padding: 0 16px; background: var(--sfondo);
 }
 .marchio { display: flex; align-items: center; gap: 12px; min-width: 0; color: inherit; text-decoration: none; }
 .marchio img { border-radius: 12px; flex: none; }
@@ -54,7 +55,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .tondo:active { transform: scale(.94); }
 
 /* Pagine */
-.pagina { padding: 0 16px calc(var(--fondo) + 110px); }
+.pagina { scroll-margin-top: var(--testata); padding: 0 16px calc(var(--fondo) + 110px); }
 .sopra { padding-bottom: calc(var(--fondo) + 120px); animation: sale .2s ease; }
 @keyframes sale { from { transform: translateY(14px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .sopra { animation: none; } }
@@ -114,30 +115,31 @@ input {
 .aiuto ul { margin: 0 0 14px; padding-left: 20px; }
 
 /* Oggi */
-.quadro { position: relative; width: 232px; height: 232px; margin: 4px auto 14px; display: grid; place-content: center; text-align: center; }
+.quadro { position: relative; width: 200px; height: 200px; margin: 0 auto 10px; display: grid; place-content: center; text-align: center; }
 .quadro svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); stroke-width: 14; }
 .quadro .giro { stroke: var(--superficie-alta); }
 .quadro .arco { stroke: var(--azione); transition: stroke-dashoffset .35s ease; }
 .quadro .arco.niente { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .quadro .arco { transition: none; } }
-.quadro-bevuto { font: 700 44px/1.05 var(--titoli); font-variant-numeric: tabular-nums; }
+.quadro-bevuto { font: 700 40px/1.05 var(--titoli); font-variant-numeric: tabular-nums; }
 .quadro-obiettivo { font-size: 16px; color: var(--testo-tenue); }
 .quadro-percento { margin-top: 4px; font-size: 18px; font-weight: 700; }
-.ritmo { text-align: center; margin-bottom: 20px; }
+.ritmo { text-align: center; margin-bottom: 6px; }
 .ritmo h1 { font-size: 22px; }
 .ritmo p { margin: 2px 0 0; color: var(--testo-tenue); }
-.interruttori { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.interruttore {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 60px; padding: 8px 14px; text-align: left;
-  background: var(--superficie); border: 1px solid var(--bordo); border-radius: var(--raggio); color: var(--testo); font-size: 16px; font-weight: 700; cursor: pointer;
-}
-.interruttore small { display: block; }
-.leva { flex: none; width: 42px; height: 24px; padding: 3px; border-radius: 99px; background: var(--bordo); transition: background .15s; }
-.leva::before { content: ''; display: block; width: 18px; height: 18px; border-radius: 50%; background: var(--testo-tenue); transition: transform .15s; }
-.interruttore[aria-checked="true"] { border-color: var(--azione); }
-.interruttore[aria-checked="true"] .leva { background: var(--azione); }
-.interruttore[aria-checked="true"] .leva::before { background: var(--su-azione); transform: translateX(18px); }
-.titolo-lista { margin: 24px 4px 8px; }
+/* Tasti secondari: piccoli da vedere, ma alti 44 px da toccare */
+.interruttori { display: flex; justify-content: center; gap: 4px; }
+.interruttore { min-height: 44px; padding: 0 4px; border: 0; background: none; cursor: pointer; }
+.interruttore > span { display: block; padding: 3px 12px; border: 1px solid var(--bordo); border-radius: 99px; font-size: 14px; font-weight: 600; color: var(--testo-tenue); }
+.interruttore .effetto { display: none; }
+.interruttore[aria-checked="true"] > span { border-color: var(--azione); color: var(--azione); }
+.interruttore[aria-checked="true"] > span::before { content: '✓ '; }
+.interruttore[aria-checked="true"] .effetto { display: inline; }
+.avvertenza { display: flex; align-items: center; justify-content: center; min-height: 44px; font-size: 13px; color: var(--testo-tenue); }
+/* L'anello resta fermo e la lista gli scorre sotto. Su schermi bassi (telefono girato) scorre tutto. */
+.fermo { margin: 0 -16px; padding: 0 16px 1px; background: var(--sfondo); }
+@media (min-height: 600px) { .fermo { position: sticky; top: var(--testata); z-index: 7; } }
+.titolo-lista { margin: 4px 4px 8px; }
 .lista { list-style: none; margin: 0; padding: 0; }
 .bevuta {
   display: flex; align-items: center; gap: 14px; min-height: 54px; margin-bottom: 8px; padding: 8px 14px; color: inherit; text-decoration: none;

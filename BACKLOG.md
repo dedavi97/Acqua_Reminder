@@ -2,7 +2,7 @@
 
 ## Tappe
 
-1. ✓ Web solo locale (0.1.0)
+1. ✓ Web solo locale (0.1.0, ritocchi 0.1.1)
 2. Statistiche (0.2.0), con la barra in basso: Oggi, "+", Statistiche
 3. Login Google, regole Firestore, sincronizzazione (0.3.0). L'Account si apre dal Profilo. Da valutare: leggere solo gli ultimi 400 giorni
 4. APK con Capacitor, notifiche, login nativo (0.4.0). Prima un prototipo da discutere con Davide
@@ -14,6 +14,12 @@
 - Senza bevute, il primo promemoria è all'inizio della giornata
 - "In pari" entro mezzo bicchiere
 - In alto Aiuto e Profilo; da lì, più avanti, l'Account
+
+- L'obiettivo va sempre accompagnato dall'avvertenza: calcolo approssimativo, non medico. Vale anche per le schermate future
+- Sport e Caldo sono secondari: tasti piccoli
+- L'anello resta fermo, scorre la lista
+- Nome mostrato "Acqua Reminder"; repo, cartella e prefissi dei dati non cambiano
+- **Notifiche (tappa 4):** 3 posti per i pulsanti, ognuno configurabile da Davide. Sostituisce i pulsanti fissi Sorso, Bicchiere, Rimanda della specifica, che possono restare come valori iniziali. Da discutere: quali scelte offrire (anche Bottiglia e una quantità a piacere?) e se un posto può restare vuoto
 
 ## Scelte mie, da confermare con l'uso
 

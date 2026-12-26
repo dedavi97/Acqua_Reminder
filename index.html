@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Acqua_Reminder</title>
+  <title>Acqua Reminder</title>
   <meta name="description" content="Ti ricorda di bere durante la giornata">
   <meta name="theme-color" content="#101211">
   <link rel="manifest" href="manifest.json">
@@ -19,7 +19,7 @@
   <header class="testata" id="testata" hidden>
     <a class="marchio" href="#oggi">
       <img src="icons/icon-192.png" alt="" width="42" height="42">
-      <span><span class="marchio-nome">Acqua_Reminder</span><span class="marchio-stato"><span data-versione></span> · <span class="stato-lungo">Solo su questo dispositivo</span><span class="stato-corto">Solo in locale</span></span></span>
+      <span><span class="marchio-nome">Acqua Reminder</span><span class="marchio-stato"><span data-versione></span> · <span class="stato-lungo">Solo su questo dispositivo</span><span class="stato-corto">Solo in locale</span></span></span>
     </a>
     <nav class="azioni" aria-label="Altre pagine">
       <a class="tondo" href="#aiuto" aria-label="Aiuto"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.3 2.7c-.9.5-1.3 1.1-1.3 2.1M12 17.5v.1"/></svg></a>
@@ -29,6 +29,7 @@
 
   <main>
     <section id="oggi" class="pagina" hidden>
+      <div class="fermo">
       <div class="quadro" id="quadro" role="img">
         <svg viewBox="0 0 232 232"><circle class="giro" cx="116" cy="116" r="107"/><circle class="arco" id="arco" cx="116" cy="116" r="107" pathLength="100" stroke-dasharray="100"/></svg>
         <span class="quadro-bevuto" id="bevuto"></span>
@@ -40,10 +41,12 @@
         <p id="promemoria"></p>
       </div>
       <div class="interruttori" role="group" aria-label="Com’è la giornata">
-        <button class="interruttore" id="sport" type="button" role="switch"><span>Sport<small>+500 ml</small></span><span class="leva"></span></button>
-        <button class="interruttore" id="caldo" type="button" role="switch"><span>Caldo<small>+15%</small></span><span class="leva"></span></button>
+        <button class="interruttore" id="sport" type="button" role="switch"><span>Sport<span class="effetto"> +500 ml</span></span></button>
+        <button class="interruttore" id="caldo" type="button" role="switch"><span>Caldo<span class="effetto"> +15%</span></span></button>
       </div>
+      <a class="avvertenza" href="#aiuto">Stima approssimativa, non è un consiglio medico</a>
       <h2 class="titolo-lista">Bevute di oggi</h2>
+      </div>
       <ul class="lista" id="lista"></ul>
       <p class="vuoto" id="lista-vuota">Ancora nessuna. Tocca il pulsante + quando bevi.</p>
       <a class="aggiungi" href="#aggiungi" aria-label="Segna una bevuta"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></a>
@@ -119,7 +122,7 @@
             <p class="nota">Tra una bevuta e il promemoria dopo passa al massimo il doppio di questo tempo.</p>
           </div>
         </div>
-        <p class="nota">È una stima per persone in salute. Chi ha problemi di cuore o di reni, o deve limitare i liquidi, segua il proprio medico.</p>
+        <p class="nota"><strong>È un calcolo approssimativo, non un consiglio medico.</strong> Vale per persone in salute: chi ha problemi di cuore o di reni, o deve limitare i liquidi, segua il proprio medico.</p>
         <div class="barra-azione"><button class="pulsante primario" id="profilo-salva" type="submit"></button></div>
       </form>
     </section>
@@ -128,8 +131,13 @@
       <div class="sopra-testa"><h1>Come funziona</h1><button class="tondo" data-chiudi type="button" aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <div class="aiuto">
         <details open>
-          <summary>Cos’è Acqua_Reminder</summary>
+          <summary>Cos’è Acqua Reminder</summary>
           <p>Calcola quanta acqua bere al giorno, tiene il conto di quanto hai bevuto e ti dice se sei avanti o indietro.</p>
+        </details>
+        <details open>
+          <summary>Non è un consiglio medico</summary>
+          <p>L’obiettivo è un <strong>calcolo approssimativo</strong>, basato solo su peso, sesso e sui tasti Sport e Caldo. Non tiene conto della tua salute e non sostituisce il parere di un medico.</p>
+          <p>Vale per persone in salute. Chi ha problemi di cuore o di reni, o deve limitare i liquidi, segua il proprio medico.</p>
         </details>
         <details>
           <summary>Segnare una bevuta</summary>
@@ -147,11 +155,7 @@
           </ul>
           <p>Esempio: 80 kg × 30 = 2.400 ml. Con lo sport diventano 2.900, e se fa anche caldo 3.350.</p>
           <p>È solo l’acqua da bere: quella che arriva dal cibo è già esclusa.</p>
-          <p>Sport e Caldo valgono per oggi: domani ripartono spenti. Se cambi il profilo si aggiorna l’obiettivo di oggi, quelli dei giorni passati no.</p>
-        </details>
-        <details>
-          <summary>Salute</summary>
-          <p>È una stima per persone in salute. Chi ha problemi di cuore o di reni, o deve limitare i liquidi, segua il proprio medico.</p>
+          <p>Sport e Caldo sono i due tasti piccoli sotto l’anello: accesi hanno la spunta. Valgono per oggi: domani ripartono spenti. Se cambi il profilo si aggiorna l’obiettivo di oggi, quelli dei giorni passati no.</p>
         </details>
         <details>
           <summary>Avanti, indietro, in pari</summary>

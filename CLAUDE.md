@@ -1,5 +1,7 @@
 # Acqua_Reminder: contesto per Claude Code
 
+Nome mostrato nell'app: "Acqua Reminder", senza underscore.
+
 App di Davide che ricorda di bere. PWA in HTML/CSS/JS puri, nessun framework, nessun build, nessuna dipendenza. GitHub Pages, account dedavi97. Struttura presa da Cono_Diario.
 
 Specifica e handover sono in `documenti/`, solo sul PC (il repo è pubblico). Dove `BACKLOG.md` ("Decisioni prese") e specifica non coincidono, vale il backlog.

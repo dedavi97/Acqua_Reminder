@@ -16,6 +16,7 @@ const MODIFICA = 'modifica-'; // indirizzo #modifica-<id>: stesso modulo di "nuo
 let profilo = null; // null = primo avvio
 let giornata = null; // quella di oggi
 let bevute = []; // di oggi, dalla più recente
+let altezzaOggi = 0; // dov'eri nella lista prima di aprire un'altra pagina
 let guasto = false;
 let lettura = 0; // conta le riletture: vale solo l'ultima
 let pannelloAtteso = false; // il pannello del + deve essere aperto
@@ -119,6 +120,7 @@ function mostraPagina() {
   const pannello = pagina === 'aggiungi';
   if (pannello) pagina = 'oggi';
   const eraNascosta = $(pagina).hidden;
+  if (!$('oggi').hidden && pagina !== 'oggi') altezzaOggi = scrollY;
   for (const s of document.querySelectorAll('.pagina')) s.hidden = s.id !== pagina;
   $('testata').hidden = $(pagina).classList.contains('sopra');
   if (pagina === 'oggi') disegnaOggi();
@@ -127,7 +129,7 @@ function mostraPagina() {
   pannelloAtteso = pannello;
   if (pannello) apriPannello();
   else $('aggiungi').close();
-  if (eraNascosta) scrollTo(0, 0);
+  if (eraNascosta) scrollTo(0, pagina === 'oggi' ? altezzaOggi : 0);
 }
 
 // La X fa come il tasto "indietro" del telefono. Sotto c'è sempre Oggi: vedi l'avvio.
@@ -202,6 +204,7 @@ async function segna(tipo) {
   const bevuta = nuovaBevuta({ ml: profilo[tipo.misura], tipo: tipo.id }, { id: crypto.randomUUID(), adesso: new Date() });
   if (!await scriviDati(() => salvaBevuta(bevuta), 'Non sono riuscito a segnarla. Riprova.')) return;
   $('aggiungi').close();
+  scrollTo(0, 0); // la bevuta nuova è in cima alla lista
   avvisaSegnata(bevuta);
 }
 
@@ -260,7 +263,7 @@ function usaModulo(m) {
   for (const id of m.campi) $(id).value = m.bozza[id];
   mostraErrori([]);
   if (m.chiave === 'profilo') {
-    $('profilo-titolo').textContent = profilo ? 'Profilo' : 'Benvenuto in Acqua_Reminder';
+    $('profilo-titolo').textContent = profilo ? 'Profilo' : 'Benvenuto in Acqua Reminder';
     $('profilo-salva').textContent = profilo ? 'Salva' : 'Inizia';
     $('profilo-chiudi').hidden = !profilo;
     $('benvenuto').hidden = !!profilo;
