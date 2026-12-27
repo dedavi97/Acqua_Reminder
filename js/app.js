@@ -130,7 +130,7 @@ function mostraPagina() {
   const eraNascosta = $(pagina).hidden;
   for (const id of Object.keys(altezze)) if (!$(id).hidden && pagina !== id) altezze[id] = scrollY;
   if (pagina === 'oggi') altezze.statistiche = 0;
-  for (const s of document.querySelectorAll('.pagina')) s.hidden = s.id !== pagina;
+  for (const s of document.querySelectorAll('.pagina[id]')) s.hidden = s.id !== pagina;
   $('testata').hidden = $(pagina).classList.contains('sopra');
   $('menu').hidden = $('testata').hidden || pagina === 'guasto';
   for (const a of document.querySelectorAll('#menu a')) {

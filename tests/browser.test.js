@@ -49,7 +49,7 @@ async function sonoLe(istante) {
 }
 const apri = async (coda = '') => {
   await b.vai(URL_APP + coda);
-  await b.aspetta(`!!document.querySelector('.pagina:not([hidden])')`);
+  await b.aspetta(`!!document.querySelector('.pagina[id]:not([hidden])')`);
 };
 const clicca = (selettore, testo = '') => b.esegui(`(() => {
   const e = [...document.querySelectorAll(${JSON.stringify(selettore)})].find((x) => x.textContent.includes(${JSON.stringify(testo)}));
@@ -927,6 +927,19 @@ test('account: cancellare i dati online li toglie tutti, scollega gli altri e la
   assert.match(await b.esegui(`document.querySelector('.stato-account').textContent`), /cancellati da un altro dispositivo/);
   assert.equal((await inArchivio('leggiBevute()')).length, 1);
   assert.deepEqual(b.errori, []);
+});
+
+test('se un file non arriva lo dice, invece di restare vuota, e Riprova funziona', async () => {
+  await b.invia('Network.setBlockedURLs', { urls: ['*/js/statistiche.js'] });
+  try {
+    await b.vai(URL_APP);
+    await b.aspetta(`document.querySelector('.avviso-caricamento').getBoundingClientRect().height > 0`);
+  } finally {
+    await b.invia('Network.setBlockedURLs', { urls: [] });
+  }
+  await clicca('.avviso-caricamento button');
+  await visibile('profilo');
+  assert.equal(await b.esegui(`document.querySelector('.avviso-caricamento').getBoundingClientRect().height`), 0);
 });
 
 test('nell’app Android: tasto indietro, niente copia offline, errori del login', async () => {

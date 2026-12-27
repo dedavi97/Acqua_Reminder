@@ -57,6 +57,8 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .tondo:active { transform: scale(.94); }
 
 /* Pagine */
+.avviso-caricamento { display: none; }
+.non-caricata .avviso-caricamento { display: block; padding-top: 40px; }
 .pagina { scroll-margin-top: var(--testata); padding: 0 16px calc(var(--menu) + var(--fondo) + 50px); }
 .sopra { padding-bottom: calc(var(--fondo) + 120px); animation: sale .2s ease; }
 @keyframes sale { from { transform: translateY(14px); opacity: 0; } }

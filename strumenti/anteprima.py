@@ -9,6 +9,8 @@ RADICE = pathlib.Path(__file__).resolve().parent.parent
 
 
 class Gestore(http.server.SimpleHTTPRequestHandler):
+    # Riusa le connessioni: aprendone una per file, Windows ogni tanto ne interrompe una a metà.
+    protocol_version = "HTTP/1.1"
     extensions_map = {
         **http.server.SimpleHTTPRequestHandler.extensions_map,
         ".js": "text/javascript",
