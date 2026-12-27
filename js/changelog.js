@@ -1,6 +1,17 @@
 // Novità mostrate nell'app, in parole semplici. La più recente per prima.
 export const NOVITA = [
   {
+    versione: '0.4.0',
+    nome: 'Mettere ordine',
+    data: '27 dicembre 2026',
+    voci: [
+      'Statistiche più semplici: grafici con i numeri già scritti, e da toccare solo la lista dei giorni.',
+      'Puoi rivedere e correggere i giorni passati, e aggiungere una bevuta dimenticata.',
+      '“Non contare questo giorno” toglie dalle medie le prove e i giorni segnati a metà.',
+      'Nel Profilo, “Ricomincia da zero” cancella bevute e statistiche.',
+    ],
+  },
+  {
     versione: '0.3.0',
     nome: 'A modo tuo',
     data: '27 dicembre 2026',

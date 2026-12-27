@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  CATALOGO, PROFILO_PREDEFINITO, bevutaDaModulo, calcolaObiettivo, calcolaRitmo, convertiProfilo, creaGiornata, creaProfilo, dataLocale, istanteLocale,
+  CATALOGO, PROFILO_PREDEFINITO, bevutaDaModulo, calcolaObiettivo, calcolaRitmo, convertiProfilo, correggiGiornata, creaGiornata, creaProfilo, dataLocale, istanteLocale,
   leggiIntero, leggiPeso, limitiGiorno, mlGiaUsati, nomeBevuta, nuovaBevuta, numero, oraLocale, prossimoPromemoria, rimanda, ripristinata, segnaEliminata,
 } from '../js/modello.js';
 
@@ -171,6 +171,22 @@ test('giornata: porta con sé i dati usati per il calcolo', () => {
   assert.deepEqual(g, {
     id: '2026-07-10', modificatoIl: alle('09:00').toISOString(), obiettivoMl: 2900, sport: true, caldo: false, pesoUsato: 80, sessoUsato: 'M',
   });
+});
+
+test('correggere un giorno passato usa il peso di allora e non perde le altre scelte', () => {
+  const allora = creaGiornata({ ...profilo, pesoKg: 70 }, '2026-07-01', { sport: true }, alle('09:00', '2026-07-01'));
+  const esclusa = correggiGiornata(allora, { esclusa: true }, alle('16:00'));
+  assert.deepEqual(esclusa, { ...allora, esclusa: true, modificatoIl: alle('16:00').toISOString() });
+  const senzaSport = correggiGiornata(esclusa, { sport: false }, alle('16:00'));
+  assert.deepEqual([senzaSport.obiettivoMl, senzaSport.pesoUsato, senzaSport.esclusa], [2100, 70, true]);
+  assert.ok(!('esclusa' in correggiGiornata(esclusa, { esclusa: false }, alle('16:00'))));
+});
+
+test('bevuta dimenticata: va nel giorno scelto, anche a un orario che oggi deve ancora venire', () => {
+  const misura = { id: 'te', nome: 'Tè', ml: 180 };
+  const { bevuta } = bevutaDaModulo({ ml: '180', ora: '21:30' }, { id: 'x', adesso: alle('16:00'), giorno: '2026-07-08', misura });
+  assert.equal(bevuta.istante, alle('21:30', '2026-07-08').toISOString());
+  assert.deepEqual([bevuta.tipo, bevuta.nome, bevuta.creatoIl], ['te', 'Tè', alle('16:00').toISOString()]);
 });
 
 test('bevuta personalizzata: limiti, orario passato e futuro', () => {

@@ -98,7 +98,8 @@ export function calcolaObiettivo({ pesoKg, sesso, sport = false, caldo = false }
   return Math.round(Math.min(ml, 4000) / 50) * 50;
 }
 
-export function creaGiornata(profilo, giorno, { sport = false, caldo = false } = {}, adesso = new Date()) {
+// esclusa: "Non contare questo giorno" nelle statistiche.
+export function creaGiornata(profilo, giorno, { sport = false, caldo = false, esclusa = false } = {}, adesso = new Date()) {
   return {
     id: giorno,
     modificatoIl: adesso.toISOString(),
@@ -107,7 +108,13 @@ export function creaGiornata(profilo, giorno, { sport = false, caldo = false } =
     caldo,
     pesoUsato: profilo.pesoKg,
     sessoUsato: profilo.sesso,
+    ...(esclusa && { esclusa }),
   };
+}
+
+// Corregge un giorno passato con i dati di allora: il peso di oggi non c'entra.
+export function correggiGiornata(giornata, cambi, adesso) {
+  return creaGiornata({ pesoKg: giornata.pesoUsato, sesso: giornata.sessoUsato }, giornata.id, { ...giornata, ...cambi }, adesso);
 }
 
 /* ---------- Profilo e bevute: dai campi scritti ai dati da salvare ---------- */
@@ -171,8 +178,9 @@ export function nuovaBevuta({ ml, tipo, nome, istante, origine = 'app' }, { id, 
   return { id, creatoIl: momento, modificatoIl: momento, istante: (istante ?? adesso).toISOString(), ml, tipo, ...(nome && { nome }), origine };
 }
 
-// Dal modulo (ml e ora scritti) a una bevuta nuova, di oggi, o corretta, che resta nel suo giorno.
-export function bevutaDaModulo(bozza, { id, adesso, originale = null }) {
+// Dal modulo (ml e ora scritti) a una bevuta nuova, di oggi o del giorno indicato, o corretta,
+// che resta nel suo giorno. misura: quella toccata, altrimenti è una quantità personalizzata.
+export function bevutaDaModulo(bozza, { id, adesso, originale = null, giorno = dataLocale(adesso), misura = null }) {
   const errori = [];
   const ml = leggiIntero(bozza.ml);
   if (!tra(ml, 1, 2000)) errori.push({ campo: 'ml', messaggio: 'Scrivi quanti ml, da 1 a 2.000.' });
@@ -181,11 +189,11 @@ export function bevutaDaModulo(bozza, { id, adesso, originale = null }) {
   if (!oraValida(bozza.ora)) errori.push({ campo: 'ora', messaggio: 'Controlla l’orario.' });
   else if (originale && bozza.ora === oraLocale(new Date(originale.istante))) istante = new Date(originale.istante); // secondi compresi
   else {
-    istante = istanteLocale(dataLocale(originale ? new Date(originale.istante) : adesso), bozza.ora);
+    istante = istanteLocale(originale ? dataLocale(new Date(originale.istante)) : giorno, bozza.ora);
     if (istante > adesso) errori.push({ campo: 'ora', messaggio: 'L’orario è nel futuro.' });
   }
   if (errori.length) return { bevuta: null, errori };
-  if (!originale) return { errori, bevuta: nuovaBevuta({ ml, tipo: 'personalizzato', istante }, { id, adesso }) };
+  if (!originale) return { errori, bevuta: nuovaBevuta({ ml, tipo: misura?.id ?? 'personalizzato', nome: misura?.nome, istante }, { id, adesso }) };
   return { errori, bevuta: { ...originale, ml, istante: istante.toISOString(), modificatoIl: adesso.toISOString() } };
 }
 

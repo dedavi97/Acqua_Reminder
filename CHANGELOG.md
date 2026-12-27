@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 "Mettere ordine" (2026-12-27)
+
+- Statistiche: grafici non interattivi con i valori scritti, lista dei giorni, frase che riassume le abitudini
+- Pagina del giorno: bevute da correggere, eliminare o aggiungere, Sport e Caldo, "Non contare questo giorno", frecce
+- I giorni senza bevute non entrano più nelle medie
+- Profilo: "Ricomincia da zero"
+
 ## 0.3.0 "A modo tuo" (2026-12-27)
 
 - Bevute configurabili al primo avvio e nel Profilo: catalogo di 8, nome e ml modificabili, "Crea la tua", massimo 8

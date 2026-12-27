@@ -52,8 +52,28 @@
 
     <section id="statistiche" class="pagina" aria-label="Statistiche" hidden></section>
 
+    <section id="giorno" class="pagina sopra" hidden>
+      <div class="sopra-testa"><h1 id="giorno-titolo"></h1><button class="tondo" data-chiudi type="button" aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="giorno-numeri">
+        <button class="tondo" id="giorno-prima" type="button" aria-label="Giorno prima">‹</button>
+        <p><strong id="giorno-totale"></strong><span id="giorno-obiettivo"></span></p>
+        <button class="tondo" id="giorno-dopo" type="button" aria-label="Giorno dopo">›</button>
+      </div>
+      <ul class="lista" id="giorno-lista"></ul>
+      <p class="vuoto" id="giorno-vuoto">Nessuna bevuta segnata.</p>
+      <a class="pulsante secondario" id="giorno-aggiungi">+ Aggiungi una bevuta</a>
+      <div id="giorno-scelte">
+        <div class="interruttori" role="group" aria-label="Com’era la giornata">
+          <button class="interruttore" id="giorno-sport" type="button" role="switch"><span>Sport<span class="effetto"> +500 ml</span></span></button>
+          <button class="interruttore" id="giorno-caldo" type="button" role="switch"><span>Caldo<span class="effetto"> +15%</span></span></button>
+        </div>
+        <button class="riga-scelta" id="giorno-esclusa" type="button" role="switch"><span>Non contare questo giorno<small>Utile per le prove, o se non hai segnato tutto. Le bevute restano.</small></span><span class="leva"></span></button>
+      </div>
+    </section>
+
     <section id="bevuta" class="pagina sopra" hidden>
       <div class="sopra-testa"><h1 id="bevuta-titolo"></h1><button class="tondo" data-chiudi type="button" aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <p class="nota" id="bevuta-giorno"></p>
       <form id="modulo-bevuta" novalidate>
         <div class="campo" data-campo="ml">
           <label class="etichetta" for="ml">Quantità in ml</label>
@@ -62,7 +82,7 @@
           <div class="suggerimenti" id="ml-usati"></div>
         </div>
         <div class="campo" data-campo="ora">
-          <label class="etichetta" for="ora">Orario di oggi</label>
+          <label class="etichetta" for="ora">Orario</label>
           <input id="ora" type="time">
           <p class="errore" role="alert"></p>
         </div>
@@ -117,6 +137,11 @@
           </div>
         </div>
         <p class="nota"><strong>È un calcolo approssimativo, non un consiglio medico.</strong> Vale per persone in salute: chi ha problemi di cuore o di reni, o deve limitare i liquidi, segua il proprio medico.</p>
+        <div class="campo" id="zona-ricomincia">
+          <h2>Ricomincia da zero</h2>
+          <p class="nota">Cancella tutte le bevute e le statistiche, per esempio quando finisci le prove. Il profilo e le tue bevute configurate restano.</p>
+          <div class="pila"><button class="pulsante pericolo" id="ricomincia" type="button">Cancella bevute e statistiche</button></div>
+        </div>
         <div class="barra-azione"><button class="pulsante primario" id="profilo-salva" type="submit"></button></div>
       </form>
     </section>
@@ -179,10 +204,16 @@
         </details>
         <details>
           <summary>Le statistiche</summary>
-          <p>In alto scegli gli ultimi <strong>7</strong> o <strong>30 giorni</strong>. Le colonne sono quanto hai bevuto, la linea gialla è l’obiettivo di quel giorno. Tocca una colonna, o scorri con il dito, per leggerne il valore.</p>
-          <p>Oggi si vede nel grafico ma non entra nelle medie, perché non è ancora finito. Contano solo i giorni in cui hai aperto l’app.</p>
-          <p><strong>Giorni di fila:</strong> se oggi non sei ancora a obiettivo la serie non è persa, si conta fino a ieri. Un giorno senza aprire l’app la interrompe.</p>
-          <p><strong>Le tue abitudini</strong> usano tutti i giorni passati, non solo il periodo scelto.</p>
+          <p>In alto scegli gli ultimi <strong>7</strong> o <strong>30 giorni</strong>. Nel grafico le colonne sono quanto hai bevuto, la linea gialla è l’obiettivo di quel giorno.</p>
+          <p>Nelle medie contano solo i giorni finiti in cui hai segnato almeno una bevuta. <strong>Oggi</strong> conterà da domani.</p>
+          <p><strong>Giorni di fila:</strong> se oggi non sei ancora a obiettivo la serie non è persa. Un giorno passato senza obiettivo, o senza bevute, la interrompe.</p>
+          <p><strong>Le tue abitudini</strong> usano tutti i giorni, non solo il periodo scelto.</p>
+        </details>
+        <details>
+          <summary>Rivedere e correggere i giorni passati</summary>
+          <p>In fondo alle Statistiche c’è la lista dei giorni. Toccane uno per vedere le sue bevute: puoi correggerle, eliminarle o aggiungerne una dimenticata. Con le frecce passi al giorno prima o dopo.</p>
+          <p>Con <strong>Non contare questo giorno</strong> le bevute restano, ma il giorno esce dalle medie e non interrompe i giorni di fila. Serve per le prove, o per i giorni in cui non hai segnato tutto.</p>
+          <p>Per ripartire da capo: Profilo, in fondo, <strong>Ricomincia da zero</strong>. Non si può annullare.</p>
         </details>
         <details>
           <summary>I tuoi dati</summary>

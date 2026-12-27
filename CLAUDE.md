@@ -11,7 +11,7 @@ Specifica e handover sono in `documenti/`, solo sul PC (il repo è pubblico). Do
 - `js/version.js`: `APP_VERSION`, unico posto. Variabile globale perché la legge anche il service worker
 - `js/modello.js`: obiettivo, ritmo, promemoria, controlli sui campi. Solo funzioni pure
 - `js/archivio.js`: UNICO modulo che legge e scrive i dati (IndexedDB `acqua_reminder_dati`)
-- `js/app.js`: schermate. Pagine scelte dall'hash; `#aggiungi` è un pannello (`<dialog>`) sopra Oggi o Statistiche
+- `js/app.js`: schermate. Pagine scelte dall'hash; `#aggiungi` è un pannello (`<dialog>`) sopra Oggi o Statistiche; `#giorno-AAAA-MM-GG` è un giorno aperto dalle Statistiche
 - `js/statistiche.js`: calcoli delle statistiche, solo funzioni pure. `js/pagina-statistiche.js` li disegna (SVG a mano)
 - `js/elementi.js`: `crea()` e `creaSvg()`
 - `js/changelog.js`: novità mostrate nell'Aiuto
@@ -22,7 +22,7 @@ Specifica e handover sono in `documenti/`, solo sul PC (il repo è pubblico). Do
 ## Dati (formato 1)
 
 - Bevuta `{ id, creatoIl, modificatoIl, eliminatoIl?, istante, ml, tipo, nome?, origine }`. `tipo` è l'id della misura scelta o `personalizzato`; `nome` è una copia, così cambiare le bevute nel Profilo non tocca il passato. Per mostrarlo: `nomeBevuta()`. Un'eliminata resta come segno, per la futura sincronizzazione; `leggiTutteLeBevute()` la restituisce, le altre letture no
-- Giornata `{ id: "AAAA-MM-GG", modificatoIl, obiettivoMl, sport, caldo, pesoUsato, sessoUsato }`: si crea alla prima apertura del giorno e si ricalcola solo per oggi
+- Giornata `{ id: "AAAA-MM-GG", modificatoIl, obiettivoMl, sport, caldo, pesoUsato, sessoUsato, esclusa? }`: si crea alla prima apertura del giorno. Il profilo ricalcola solo oggi; un giorno passato cambia solo se lo si corregge a mano, con il peso di allora (`correggiGiornata()`). `esclusa` = "Non contare questo giorno"
 - Profilo: un solo oggetto, tabella `info`, chiave `profilo`. `misure: [{ id, nome, ml }]` sono i tasti del +, `abituale` l'id di quella usata per promemoria e "In pari". `convertiProfilo()` porta alla forma attuale, alla lettura, i profili vecchi (`intervalloBaseMin` fino alla 0.1.2, `mlSorso`/`mlBicchiere`/`mlBottiglia` fino alla 0.2.0), senza alzare il formato. Con il login va applicata anche ai profili che arrivano dall'account
 
 ## Regole di lavoro

@@ -1,12 +1,20 @@
 // Disegna la pagina Statistiche. I numeri arrivano da statistiche.js.
-import { testoMl } from './modello.js';
-import { ORE_FASCIA, calcolaStatistiche } from './statistiche.js';
+// Si toccano solo due cose: il periodo e i giorni della lista. I grafici si guardano e basta.
+import { numero, testoMl } from './modello.js';
+import { ORE_FASCIA, calcolaStatistiche, giornoSettimana } from './statistiche.js';
 import { crea, creaSvg } from './elementi.js';
 
-const GIORNI = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
-const MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
-const NESSUN_DATO = 'nessun dato';
+const GIORNI = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'];
+const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
 const quantiGiorni = (n) => `${n} ${n === 1 ? 'giorno' : 'giorni'}`;
+const corto = (nome) => nome.slice(0, 3);
+const maiuscola = (testo) => testo[0].toUpperCase() + testo.slice(1);
+
+// "2026-07-09" -> "Giovedì 9 luglio"
+export function nomeGiorno(giorno) {
+  const [, m, g] = giorno.split('-').map(Number);
+  return `${maiuscola(GIORNI[giornoSettimana(giorno)])} ${g} ${MESI[m - 1]}`;
+}
 
 let quanti = 7; // periodo scelto
 
@@ -16,19 +24,17 @@ export function disegnaStatistiche(contenitore, dati) {
   contenitore.replaceChildren(
     sceltaPeriodo(scegli),
     riquadri(
-      [s.mediaMl === null ? '–' : testoMl(s.mediaMl), 'media al giorno', nota(s)],
-      [s.percento === null ? '–' : `${s.percento}%`, 'giorni a obiettivo', s.giorniContati ? `${s.riusciti} su ${s.giorniContati}, oggi escluso` : nota(s)],
+      [s.mediaMl === null ? '–' : testoMl(s.mediaMl), 'media al giorno'],
+      [s.giorniContati ? `${s.riusciti} su ${s.giorniContati}` : '–', 'giorni a obiettivo'],
+      [String(s.serie.attuale), 'di fila, adesso'],
+      [String(s.serie.record), 'di fila, il record'],
     ),
-    sezione('Giorno per giorno', graficoPeriodo(s.periodo)),
-    sezione('Giorni di fila a obiettivo', riquadri(
-      [String(s.serie.attuale), s.serie.attuale === 1 ? 'giorno, adesso' : 'giorni, adesso'],
-      [String(s.serie.record), s.serie.record === 1 ? 'giorno, il record' : 'giorni, il record'],
-    )),
+    crea('p', 'nota sotto-riquadri', s.giorniContati ? 'Oggi conta da domani, quando sarà finito.' : 'Le medie partono da domani, con il primo giorno intero.'),
+    sezione('Quanto hai bevuto', graficoPeriodo(s.periodo)),
     sezioneAbitudini(s),
+    sezioneGiorni(s.periodo),
   );
 }
-
-const nota = (s) => (s.giorniContati ? `${quantiGiorni(s.giorniContati)}, oggi escluso` : 'si parte da domani');
 
 function sceltaPeriodo(scegli) {
   const e = crea('div', 'scelte periodo');
@@ -45,10 +51,9 @@ function sceltaPeriodo(scegli) {
 
 function riquadri(...voci) {
   const e = crea('div', 'riquadri');
-  e.append(...voci.map(([valore, nome, spiegazione]) => {
+  e.append(...voci.map(([valore, nome]) => {
     const r = crea('div', 'riquadro');
     r.append(crea('span', 'riquadro-valore', valore), crea('span', 'riquadro-nome', nome));
-    if (spiegazione) r.append(crea('span', 'riquadro-nota', spiegazione));
     return r;
   }));
   return e;
@@ -60,125 +65,98 @@ function sezione(titolo, ...contenuto) {
   return e;
 }
 
-function parte(titolo, ...contenuto) {
-  const e = crea('div', 'parte');
-  e.append(crea('h3', '', titolo), ...contenuto);
-  return e;
-}
-
 function graficoPeriodo(periodo) {
   const legenda = crea('p', 'legenda');
   legenda.append(crea('span', 'segno-bevuto', 'Bevuto'), crea('span', 'segno-obiettivo', 'Obiettivo'));
   const ultimo = periodo.length - 1;
-  const data = (g) => { const [, m, n] = g.split('-').map(Number); return { m, n, settimana: GIORNI[(new Date(`${g}T12:00`).getDay() + 6) % 7] }; };
-  return grafico({
-    nome: 'Bevuto e obiettivo di ogni giorno',
-    scelta: ultimo,
-    sotto: legenda,
-    colonne: periodo.map(({ giorno, bevutoMl, obiettivoMl }, i) => {
-      const { m, n, settimana } = data(giorno);
-      const corta = periodo.length <= 7 ? settimana.slice(0, 3).toLowerCase() : `${n}/${m}`;
-      return {
-        valore: bevutoMl,
-        linea: obiettivoMl,
-        // Su 30 giorni una data ogni 7, contando da oggi: tutte non ci stanno.
-        etichetta: i === ultimo ? 'oggi' : periodo.length <= 7 || (ultimo - i) % 7 === 0 ? corta : '',
-        nome: i === ultimo ? 'Oggi' : `${settimana} ${n} ${MESI[m - 1]}`,
-        testo: bevutoMl === null ? NESSUN_DATO : `${testoMl(bevutoMl)} su ${testoMl(obiettivoMl)}${bevutoMl >= obiettivoMl ? ' ✓' : ''}`,
-      };
+  const settimana = periodo.length <= 7;
+  const e = crea('div');
+  e.append(grafico({
+    nome: 'Millilitri bevuti ogni giorno',
+    numeri: settimana, // su 30 giorni non ci stanno: si leggono nella lista
+    colonne: periodo.map(({ giorno, bevutoMl, obiettivoMl, esclusa }, i) => {
+      const [, m, g] = giorno.split('-').map(Number);
+      const data = settimana ? corto(GIORNI[giornoSettimana(giorno)]) : (ultimo - i) % 7 === 0 ? `${g}/${m}` : '';
+      return { valore: bevutoMl, linea: obiettivoMl, spenta: esclusa, etichetta: i === ultimo ? 'oggi' : data };
     }),
-  });
+  }), legenda);
+  return e;
 }
 
 function sezioneAbitudini(s) {
-  if (!s.giorniPassati) return sezione('Le tue abitudini', crea('p', 'nota', 'Compaiono da domani, quando ci sarà almeno un giorno intero.'));
-  const piuAlta = (valori) => valori.indexOf(Math.max(...valori));
-  const orario = (n) => `${String(n).padStart(2, '0')}:00`;
-  return sezione('Le tue abitudini',
-    crea('p', 'nota', `Media su ${quantiGiorni(s.giorniPassati)}, da quando usi l’app. Oggi è escluso.`),
-    parte('Giorno della settimana', grafico({
-      nome: 'Media per giorno della settimana',
-      scelta: piuAlta(s.settimana.map((g) => g.mediaMl ?? -1)),
-      colonne: s.settimana.map((g, i) => ({
-        valore: g.mediaMl,
-        etichetta: GIORNI[i].slice(0, 3).toLowerCase(),
-        nome: GIORNI[i],
-        testo: g.mediaMl === null ? NESSUN_DATO : `${testoMl(g.mediaMl)} in media`,
-      })),
-    })),
-    parte('Ora del giorno', grafico({
-      nome: 'Media per ora del giorno',
-      scelta: piuAlta(s.fasce),
-      colonne: s.fasce.map((ml, i) => ({
-        valore: ml,
-        etichetta: `${i * ORE_FASCIA}-${(i + 1) * ORE_FASCIA}`,
-        nome: `Dalle ${orario(i * ORE_FASCIA)} alle ${orario((i + 1) * ORE_FASCIA)}`,
-        testo: ml === 0 ? 'mai' : `${testoMl(ml)} in media`,
-      })),
-    })));
+  const titolo = 'Le tue abitudini';
+  if (!s.giorniAbitudini) return sezione(titolo, crea('p', 'nota', 'Compaiono da domani, con il primo giorno intero.'));
+  const migliore = (valori) => valori.indexOf(Math.max(...valori.map((v) => v ?? -1)));
+  const ora = migliore(s.fasce);
+  const giorno = migliore(s.settimana);
+  const frase = crea('p', 'frase');
+  frase.append('Bevi di più ', crea('strong', '', `tra le ${ora * ORE_FASCIA} e le ${(ora + 1) * ORE_FASCIA}`));
+  // Con meno di una settimana "il giorno migliore" non vuol dire nulla.
+  if (s.giorniAbitudini >= 7) frase.append(' e ', crea('strong', '', `${giorno === 6 ? 'la' : 'il'} ${GIORNI[giorno]}`));
+  frase.append('.');
+  return sezione(titolo, frase,
+    crea('h3', '', 'Media per ora del giorno'),
+    grafico({ nome: 'Media per ora del giorno', numeri: true, evidenzia: ora, colonne: s.fasce.map((ml, i) => ({ valore: ml, etichetta: `${i * ORE_FASCIA}-${(i + 1) * ORE_FASCIA}` })) }),
+    crea('h3', '', 'Media per giorno della settimana'),
+    grafico({ nome: 'Media per giorno della settimana', numeri: true, evidenzia: giorno, colonne: s.settimana.map((ml, i) => ({ valore: ml, etichetta: corto(GIORNI[i]) })) }),
+    crea('p', 'nota', `Da quando usi l’app: ${quantiGiorni(s.giorniAbitudini)}.`));
 }
 
-// Grafico a colonne. Toccando, o scorrendo con il dito, si legge il valore sopra
-// il grafico. Da tastiera: frecce. "Vedi i numeri" li elenca tutti.
-// colonne: [{ valore, linea, etichetta, nome, testo }], valore null = nessun dato
-function grafico({ nome, colonne, scelta, sotto }) {
-  const ALTEZZA = 120;
+function sezioneGiorni(periodo) {
+  const lista = crea('ul', 'lista');
+  lista.append(...[...periodo].reverse().map((g, i) => {
+    const voce = crea('li');
+    const riga = crea('a', 'bevuta');
+    riga.href = `#giorno-${g.giorno}`;
+    const stato = g.obiettivoMl === null || (!g.bevutoMl && i > 0) ? 'nessuna bevuta' : g.esclusa ? 'non contato' : g.raggiunto ? 'obiettivo ✓' : '';
+    const nome = crea('span', 'bevuta-tipo', i === 0 ? 'Oggi' : i === 1 ? 'Ieri' : nomeGiorno(g.giorno));
+    if (stato) nome.append(crea('small', 'giorno-stato', stato));
+    riga.append(nome, crea('span', 'bevuta-ml', g.bevutoMl ? testoMl(g.bevutoMl) : '–'), crea('span', 'freccia', '›'));
+    voce.append(riga);
+    return voce;
+  }));
+  const e = crea('section', 'giorni');
+  e.append(crea('h2', '', 'I giorni'), crea('p', 'nota', 'Toccane uno per rivederlo o correggerlo.'), lista);
+  return e;
+}
+
+// Grafico a colonne, solo da guardare.
+// colonne: [{ valore, linea, spenta, etichetta }]
+function grafico({ nome, colonne, numeri, evidenzia }) {
+  const SOPRA = 18; // posto per i numeri
+  const ALTEZZA = 118 + SOPRA;
   const LARGHEZZA = 336;
   const passo = LARGHEZZA / colonne.length;
-  const larga = Math.min(24, passo - 3);
+  const larga = Math.min(26, passo - 3);
   const massimo = Math.max(1, ...colonne.map((c) => Math.max(c.valore ?? 0, c.linea ?? 0)));
-  const y = (v) => ALTEZZA - (v / massimo) * (ALTEZZA - 6);
-
-  const lettura = crea('p', 'lettura');
-  lettura.setAttribute('aria-live', 'polite');
-  const svg = creaSvg('svg', { viewBox: `0 0 ${LARGHEZZA} ${ALTEZZA + 24}`, class: 'colonne', role: 'group', tabindex: 0, 'aria-label': `${nome}. Frecce per scorrere.` });
+  const y = (v) => ALTEZZA - (v / massimo) * (ALTEZZA - SOPRA);
+  const svg = creaSvg('svg', { viewBox: `0 0 ${LARGHEZZA} ${ALTEZZA + 22}`, class: 'colonne', role: 'img' });
+  svg.setAttribute('aria-label', `${nome}. ${colonne.filter((c) => c.etichetta).map((c) => `${c.etichetta}: ${c.valore ? testoMl(c.valore) : 'niente'}`).join(', ')}`);
   svg.append(creaSvg('line', { x1: 0, x2: LARGHEZZA, y1: ALTEZZA, y2: ALTEZZA, class: 'base' }));
-  const linee = [];
-  const gruppi = colonne.map((c, i) => {
-    const g = creaSvg('g', { class: 'colonna' });
+  const sopra = []; // linee e numeri stanno davanti alle colonne
+  colonne.forEach((c, i) => {
     const x = i * passo + (passo - larga) / 2;
+    const centro = i * passo + passo / 2;
     const h = ALTEZZA - y(c.valore ?? 0);
     if (h > 0) {
       const r = Math.min(4, h, larga / 2);
-      g.append(creaSvg('path', { d: `M${x} ${ALTEZZA}v${-(h - r)}q0 ${-r} ${r} ${-r}h${larga - 2 * r}q${r} 0 ${r} ${r}v${h - r}z` }));
+      const classe = c.spenta ? 'colonna spenta' : evidenzia === undefined || evidenzia === i ? 'colonna' : 'colonna altra';
+      svg.append(creaSvg('path', { class: classe, d: `M${x} ${ALTEZZA}v${-(h - r)}q0 ${-r} ${r} ${-r}h${larga - 2 * r}q${r} 0 ${r} ${r}v${h - r}z` }));
     }
-    const testo = creaSvg('text', { x: Math.min(i * passo + passo / 2, LARGHEZZA - 12), y: ALTEZZA + 17 });
-    testo.textContent = c.etichetta;
-    g.append(testo);
-    if (c.linea != null) linee.push(creaSvg('line', { x1: i * passo, x2: (i + 1) * passo, y1: y(c.linea), y2: y(c.linea), class: 'obiettivo' }));
-    return g;
+    const testo = (contenuto, posto, classe = '') => {
+      const t = creaSvg('text', { x: Math.min(centro, LARGHEZZA - 12), y: posto, class: classe });
+      t.textContent = contenuto;
+      return t;
+    };
+    if (c.etichetta) svg.append(testo(c.etichetta, ALTEZZA + 16));
+    if (c.linea != null) sopra.push(creaSvg('line', { x1: i * passo, x2: (i + 1) * passo, y1: y(c.linea), y2: y(c.linea), class: 'obiettivo' }));
+    if (numeri && c.valore) {
+      // Se il numero finirebbe sulla linea dell'obiettivo, va sopra la linea.
+      let base = y(c.valore) - 5;
+      if (c.linea != null && base > y(c.linea) - 3 && base - 11 < y(c.linea) + 3) base = y(c.linea) - 5;
+      sopra.push(testo(numero(c.valore), base, 'valore'));
+    }
   });
-  svg.append(...gruppi, ...linee); // l'obiettivo sta sopra le colonne
-
-  let attuale = -1;
-  const scegli = (i) => {
-    if (i === attuale || i < 0 || i >= colonne.length) return;
-    gruppi[attuale]?.classList.remove('scelta-ora');
-    attuale = i;
-    gruppi[i].classList.add('scelta-ora');
-    lettura.replaceChildren(`${colonne[i].nome}: `, crea('strong', '', colonne[i].testo));
-  };
-  const daPunto = (e) => {
-    const r = svg.getBoundingClientRect();
-    scegli(Math.min(colonne.length - 1, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * colonne.length))));
-  };
-  svg.onpointerdown = daPunto;
-  svg.onpointermove = daPunto;
-  svg.onkeydown = (e) => {
-    const verso = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
-    if (verso) { e.preventDefault(); scegli(attuale + verso); }
-  };
-  scegli(scelta);
-
-  const numeri = crea('details', 'numeri');
-  const elenco = crea('ul');
-  elenco.append(...colonne.map((c) => {
-    const riga = crea('li');
-    riga.append(crea('span', '', c.nome), crea('strong', '', c.testo));
-    return riga;
-  }));
-  numeri.append(crea('summary', '', 'Vedi i numeri'), elenco);
-  const e = crea('div');
-  e.append(lettura, svg, ...(sotto ? [sotto] : []), numeri);
-  return e;
+  svg.append(...sopra);
+  return svg;
 }

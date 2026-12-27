@@ -1,24 +1,27 @@
 // Schermate e tocchi. I dati passano sempre da archivio.js, le regole da modello.js.
 import {
-  CATALOGO, MASSIMO_MISURE, PROFILO_PREDEFINITO, bevutaDaModulo, calcolaObiettivo, calcolaRitmo, creaGiornata, creaProfilo,
-  dataLocale, leggiIntero, leggiPeso, mlGiaUsati, nomeBevuta, numero, nuovaBevuta, oraLocale, ordinaRecenti, pesoValido, prossimoPromemoria,
+  CATALOGO, MASSIMO_MISURE, PROFILO_PREDEFINITO, bevutaDaModulo, calcolaObiettivo, calcolaRitmo, correggiGiornata, creaGiornata, creaProfilo,
+  dataLocale, istanteLocale, leggiIntero, leggiPeso, mlGiaUsati, nomeBevuta, numero, nuovaBevuta, oraLocale, ordinaRecenti, pesoValido, prossimoPromemoria,
   ripristinata, segnaEliminata, testoMl, totaleMl,
 } from './modello.js';
 import {
-  chiediPersistenza, leggiBevute, leggiBevuteDel, leggiGiornata, leggiGiornate, leggiProfilo, salvaBevuta, salvaGiornata, salvaProfilo,
+  cancellaBevute, chiediPersistenza, leggiBevute, leggiBevuteDel, leggiGiornata, leggiGiornate, leggiProfilo, salvaBevuta, salvaBevutaEGiornata, salvaGiornata, salvaProfilo,
 } from './archivio.js';
 import { NOVITA } from './changelog.js';
 import { crea } from './elementi.js';
-import { disegnaStatistiche } from './pagina-statistiche.js';
+import { disegnaStatistiche, nomeGiorno } from './pagina-statistiche.js';
+import { spostaGiorno } from './statistiche.js';
 
 const $ = (id) => document.getElementById(id);
 const PAGINE = ['oggi', 'aggiungi', 'nuova', 'statistiche', 'profilo', 'aiuto'];
+const DEL_GIORNO = /^(giorno|nuova)-(\d{4}-\d{2}-\d{2})$/; // #giorno-2026-07-09, e #nuova-... per aggiungervi una bevuta
 const MODIFICA = 'modifica-'; // indirizzo #modifica-<id>: stesso modulo di "nuova"
 
 let profilo = null; // null = primo avvio
 let giornata = null; // quella di oggi
 let bevute = []; // di oggi, dalla più recente
-let altezzaOggi = 0; // dov'eri nella lista prima di aprire un'altra pagina
+let aperto = null; // giorno aperto dalle Statistiche: { giorno, giornata, bevute }
+const altezze = { oggi: 0, statistiche: 0 }; // dov'eri prima di aprire un'altra pagina
 let guasto = false;
 let lettura = 0; // conta le riletture: vale solo l'ultima
 let pannelloAtteso = false; // il pannello del + deve essere aperto
@@ -104,18 +107,20 @@ async function scriviDati(operazione, seFallisce) {
 function mostraPagina() {
   const richiesta = location.hash.slice(1);
   const daModificare = richiesta.startsWith(MODIFICA) ? richiesta.slice(MODIFICA.length) : null;
-  if (daModificare && profilo && !guasto && !bevute.some((b) => b.id === daModificare)) {
-    location.replace('#oggi'); // bevuta che non esiste più
+  const [, cosa, giorno] = DEL_GIORNO.exec(richiesta) ?? [];
+  if (profilo && !guasto && ((daModificare && !trovaBevuta(daModificare)) || (giorno && !giornoValido(giorno)))) {
+    location.replace('#oggi'); // bevuta o giorno che non esiste
     return;
   }
-  let pagina = daModificare || richiesta === 'nuova' ? 'bevuta' : PAGINE.includes(richiesta) ? richiesta : 'oggi';
+  let pagina = daModificare || richiesta === 'nuova' || cosa === 'nuova' ? 'bevuta' : cosa === 'giorno' ? 'giorno' : PAGINE.includes(richiesta) ? richiesta : 'oggi';
   if (guasto && pagina !== 'aiuto') pagina = 'guasto';
   else if (!profilo && pagina !== 'aiuto') pagina = 'profilo';
 
   const pannello = pagina === 'aggiungi';
   if (pannello) pagina = $('statistiche').hidden ? 'oggi' : 'statistiche';
   const eraNascosta = $(pagina).hidden;
-  if (!$('oggi').hidden && pagina !== 'oggi') altezzaOggi = scrollY;
+  for (const id of Object.keys(altezze)) if (!$(id).hidden && pagina !== id) altezze[id] = scrollY;
+  if (pagina === 'oggi') altezze.statistiche = 0;
   for (const s of document.querySelectorAll('.pagina')) s.hidden = s.id !== pagina;
   $('testata').hidden = $(pagina).classList.contains('sopra');
   $('menu').hidden = $('testata').hidden || pagina === 'guasto';
@@ -123,13 +128,14 @@ function mostraPagina() {
     if (a.hash === `#${pagina}`) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
+  if (pagina === 'giorno' && aperto?.giorno !== giorno) aperto = null;
   ridisegna();
-  if (pagina === 'bevuta') apriModulo(daModificare ?? 'nuova');
+  if (pagina === 'bevuta') apriModulo(daModificare ?? richiesta);
   if (pagina === 'profilo') apriModulo('profilo');
   pannelloAtteso = pannello;
   if (pannello) apriPannello();
   else $('aggiungi').close();
-  if (eraNascosta) scrollTo(0, pagina === 'oggi' ? altezzaOggi : 0);
+  if (eraNascosta) scrollTo(0, altezze[pagina] ?? 0);
 }
 
 // La X fa come il tasto "indietro" del telefono. Sotto c'è sempre Oggi: vedi l'avvio.
@@ -138,11 +144,56 @@ const chiudiPagina = () => history.back();
 function ridisegna() {
   if (!$('oggi').hidden) disegnaOggi();
   if (!$('statistiche').hidden) mostraStatistiche().catch(console.error);
+  if (!$('giorno').hidden) mostraGiorno().catch(console.error);
 }
 
 async function mostraStatistiche() {
   const [giornate, tutte] = await Promise.all([leggiGiornate(), leggiBevute()]);
   if (!$('statistiche').hidden) disegnaStatistiche($('statistiche'), { giornate, bevute: tutte, adesso: new Date() });
+}
+
+const trovaBevuta = (id) => [...bevute, ...(aperto?.bevute ?? [])].find((b) => b.id === id);
+const giornoValido = (g) => g <= dataLocale(new Date()) && dataLocale(istanteLocale(g, '12:00')) === g;
+
+/* ---------- Un giorno, dalle Statistiche ---------- */
+
+async function mostraGiorno() {
+  const giorno = DEL_GIORNO.exec(location.hash.slice(1))[2];
+  const [giornataLetta, lette] = await Promise.all([leggiGiornata(giorno), leggiBevuteDel(giorno)]);
+  if ($('giorno').hidden || !location.hash.endsWith(giorno)) return; // intanto si è cambiata pagina
+  aperto = { giorno, giornata: giornataLetta, bevute: ordinaRecenti(lette) };
+  const oggi = dataLocale(new Date());
+  const bevutoMl = totaleMl(aperto.bevute);
+  const g = aperto.giornata;
+  $('giorno-titolo').textContent = giorno === oggi ? 'Oggi' : nomeGiorno(giorno);
+  $('giorno-totale').textContent = testoMl(bevutoMl);
+  $('giorno-obiettivo').textContent = g ? `su ${testoMl(g.obiettivoMl)}, ${bevutoMl >= g.obiettivoMl ? 'obiettivo raggiunto ✓' : `il ${Math.round((bevutoMl / g.obiettivoMl) * 100)}%`}` : 'Quel giorno non hai usato l’app.';
+  $('giorno-dopo').disabled = giorno === oggi;
+  $('giorno-aggiungi').href = `#nuova-${giorno}`;
+  $('giorno-lista').replaceChildren(...aperto.bevute.map(rigaBevuta));
+  $('giorno-vuoto').hidden = aperto.bevute.length > 0;
+  $('giorno-scelte').hidden = !g;
+  for (const nome of ['sport', 'caldo', 'esclusa']) $(`giorno-${nome}`).setAttribute('aria-checked', !!g?.[nome]);
+}
+
+// "replace": dopo aver scorso i giorni, indietro porta subito alle Statistiche.
+const cambiaGiorno = (quanti) => { if (aperto) location.replace(`#giorno-${spostaGiorno(aperto.giorno, quanti)}`); };
+
+async function cambiaNelGiorno(nome) {
+  if (!aperto?.giornata) return;
+  const corretta = correggiGiornata(aperto.giornata, { [nome]: !aperto.giornata[nome] }, new Date());
+  await scriviDati(() => salvaGiornata(corretta), 'Non sono riuscito a salvare. Riprova.');
+}
+
+async function ricomincia() {
+  const quante = (await leggiBevute()).length;
+  if (!confirm(`Cancello tutte le bevute (${quante}) e le statistiche? Il profilo resta com’è. Non si può annullare.`)) return;
+  const nuova = creaGiornata(profilo, dataLocale(new Date()));
+  if (!await scriviDati(() => cancellaBevute(nuova), 'Non sono riuscito a cancellare. Non è cambiato nulla: riprova.')) return;
+  for (const chiave of bozze.keys()) if (chiave !== 'profilo') bozze.delete(chiave);
+  aperto = null;
+  chiudiPagina();
+  avvisa('Si riparte da zero');
 }
 
 /* ---------- Oggi ---------- */
@@ -177,23 +228,25 @@ function disegnaOggi() {
 
   for (const id of ['sport', 'caldo']) $(id).setAttribute('aria-checked', giornata[id]);
   $('lista-vuota').hidden = bevute.length > 0;
-  $('lista').replaceChildren(...bevute.map((b) => {
-    const voce = crea('li');
-    const riga = crea('a', 'bevuta');
-    riga.href = `#${MODIFICA}${b.id}`;
-    riga.append(
-      crea('span', 'bevuta-ora', oraLocale(new Date(b.istante))),
-      crea('span', 'bevuta-tipo', nomeBevuta(b)),
-      crea('span', 'bevuta-ml', testoMl(b.ml)),
-    );
-    voce.append(riga);
-    return voce;
-  }));
+  $('lista').replaceChildren(...bevute.map(rigaBevuta));
+}
+
+function rigaBevuta(b) {
+  const voce = crea('li');
+  const riga = crea('a', 'bevuta');
+  riga.href = `#${MODIFICA}${b.id}`;
+  riga.append(
+    crea('span', 'bevuta-ora', oraLocale(new Date(b.istante))),
+    crea('span', 'bevuta-tipo', nomeBevuta(b)),
+    crea('span', 'bevuta-ml', testoMl(b.ml)),
+  );
+  voce.append(riga);
+  return voce;
 }
 
 async function cambiaInterruttore(nome) {
   await scriviDati(() => {
-    const scelte = { sport: giornata.sport, caldo: giornata.caldo, [nome]: !giornata[nome] };
+    const scelte = { ...giornata, [nome]: !giornata[nome] };
     return salvaGiornata(creaGiornata(profilo, giornata.id, scelte, new Date()));
   }, 'Non sono riuscito a salvare. Riprova.');
 }
@@ -245,10 +298,11 @@ function preparaModulo(chiave) {
     base.bozza = { ...p, pesoKg: String(p.pesoKg ?? '').replace('.', ',') };
     for (const c of CAMPI_PROFILO) base.bozza[c] = String(base.bozza[c]);
     base.bozza.misure = p.misure.map((m) => ({ ...m, ml: String(m.ml) }));
-  } else if (chiave === 'nuova') {
-    base.bozza = { ml: '', ora: oraLocale(new Date()) };
+  } else if (chiave.startsWith('nuova')) {
+    base.giorno = DEL_GIORNO.exec(chiave)?.[2]; // assente = oggi, adesso
+    base.bozza = { ml: '', ora: base.giorno ? '' : oraLocale(new Date()), misura: null };
   } else {
-    base.originale = bevute.find((b) => b.id === chiave);
+    base.originale = trovaBevuta(chiave);
     base.bozza = { ml: String(base.originale.ml), ora: oraLocale(new Date(base.originale.istante)) };
   }
   return { ...base, iniziale: JSON.stringify(base.bozza) };
@@ -281,14 +335,17 @@ function usaModulo(m) {
     $('profilo-chiudi').hidden = !profilo;
     $('benvenuto').hidden = !!profilo;
     $('altri-campi').hidden = !profilo;
+    $('zona-ricomincia').hidden = !profilo;
     disegnaScelte();
     disegnaMisure();
     return;
   }
-  $('bevuta-titolo').textContent = m.originale ? 'Modifica bevuta' : 'Quantità personalizzata';
+  $('bevuta-titolo').textContent = m.originale ? 'Modifica bevuta' : m.giorno ? 'Aggiungi una bevuta' : 'Quantità personalizzata';
+  $('bevuta-giorno').textContent = nomeGiorno(m.giorno ?? dataLocale(m.originale ? new Date(m.originale.istante) : new Date()));
   $('elimina').hidden = !m.originale;
   $('ml-usati').replaceChildren();
   if (m.originale) return;
+  if (m.giorno) { disegnaMisureDaSegnare(); return; }
   leggiBevute().then((tutte) => {
     if (modulo !== m) return;
     $('ml-usati').replaceChildren(...mlGiaUsati(tutte).map((ml) => {
@@ -298,6 +355,17 @@ function usaModulo(m) {
       return b;
     }));
   }).catch(console.error); // senza suggerimenti il modulo funziona lo stesso
+}
+
+// In un giorno passato si può scegliere anche tra le proprie bevute.
+function disegnaMisureDaSegnare() {
+  const { bozza } = modulo;
+  $('ml-usati').replaceChildren(...profilo.misure.map((m) => {
+    const b = crea('button', 'suggerimento', `${m.nome} · ${testoMl(m.ml)}`);
+    b.setAttribute('aria-pressed', bozza.misura === m.id);
+    b.onclick = () => { $('ml').value = m.ml; bozza.misura = m.id; disegnaMisureDaSegnare(); };
+    return b;
+  }));
 }
 
 // Porta nella bozza quello che è scritto nei campi.
@@ -327,11 +395,17 @@ function chiudiModulo() {
 
 async function salvaModuloBevuta() {
   leggiCampi();
-  const { bozza, originale } = modulo;
-  const { bevuta, errori } = bevutaDaModulo(bozza, { id: crypto.randomUUID(), adesso: new Date(), originale });
+  const { bozza, originale, giorno } = modulo;
+  const misura = profilo.misure.find((m) => m.id === bozza.misura);
+  const { bevuta, errori } = bevutaDaModulo(bozza, { id: crypto.randomUUID(), adesso: new Date(), originale, giorno, misura });
   mostraErrori(errori);
   if (!bevuta) return;
-  if (!await scriviDati(() => salvaBevuta(bevuta), 'Non sono riuscito a salvare. Quello che hai scritto è ancora qui: riprova.')) return;
+  const salvaTutto = async () => {
+    if (!giorno) return salvaBevuta(bevuta);
+    const manca = !await leggiGiornata(giorno);
+    return salvaBevutaEGiornata(bevuta, manca ? creaGiornata(profilo, giorno) : null);
+  };
+  if (!await scriviDati(salvaTutto, 'Non sono riuscito a salvare. Quello che hai scritto è ancora qui: riprova.')) return;
   chiudiModulo();
   if (originale) avvisa('Modifiche salvate');
   else avvisaSegnata(bevuta);
@@ -507,6 +581,15 @@ $('elimina').onclick = elimina;
 $('pesoKg').oninput = disegnaScelte;
 for (const b of document.querySelectorAll('[data-sesso]')) b.onclick = () => { modulo.bozza.sesso = b.dataset.sesso; disegnaScelte(); };
 $('riprova').onclick = caricaDati;
+$('ml').oninput = () => { // una quantità scritta a mano non è più la misura toccata
+  if (!modulo?.bozza.misura) return;
+  modulo.bozza.misura = null;
+  disegnaMisureDaSegnare();
+};
+$('giorno-prima').onclick = () => cambiaGiorno(-1);
+$('giorno-dopo').onclick = () => cambiaGiorno(1);
+for (const nome of ['sport', 'caldo', 'esclusa']) $(`giorno-${nome}`).onclick = () => cambiaNelGiorno(nome);
+$('ricomincia').onclick = ricomincia;
 // Oggi sta sempre sotto Statistiche: ci si torna, invece di aprirne un'altra copia.
 for (const a of document.querySelectorAll('a[href="#oggi"]')) {
   a.onclick = (e) => { e.preventDefault(); if (location.hash !== '#oggi') chiudiPagina(); };

@@ -75,6 +75,20 @@ export async function leggiBevuteDel(giorno) {
 // Nuova o modificata: a parità di id sostituisce quella esistente.
 export const salvaBevuta = (bevuta) => scrivi(['bevute'], (t) => t('bevute').put(bevuta));
 
+// Una bevuta aggiunta a un giorno passato, con la giornata se quel giorno non ce l'aveva.
+export const salvaBevutaEGiornata = (bevuta, giornata) => scrivi(['bevute', 'giornate'], (t) => {
+  t('bevute').put(bevuta);
+  if (giornata) t('giornate').put(giornata);
+});
+
+// "Ricomincia da zero": via tutte le bevute e le giornate, resta il profilo.
+// Con il login non basterà: andranno cancellate anche dall'account.
+export const cancellaBevute = (giornataDiOggi) => scrivi(['bevute', 'giornate'], (t) => {
+  t('bevute').clear();
+  t('giornate').clear();
+  t('giornate').put(giornataDiOggi);
+});
+
 /* ---------- Giornate e profilo ---------- */
 
 export const leggiGiornata = async (giorno) => (await leggi('giornate', (t) => t.get(giorno))) ?? null;
