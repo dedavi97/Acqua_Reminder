@@ -1,6 +1,6 @@
 # Stato del progetto
 
-Versione **0.5.1**, 27 dicembre 2026. Tappa 4 di 7, non ancora pubblicata.
+Versione **0.5.1**, 27 dicembre 2026. Tappa 4 di 7.
 
 ## Funziona
 
@@ -14,7 +14,6 @@ Versione **0.5.1**, 27 dicembre 2026. Tappa 4 di 7, non ancora pubblicata.
 
 ## Da fare
 
-- Prova della 0.5.1 in locale, poi pubblicazione
 - Login e sincronizzazione, poi APK con le notifiche (prototipo già provato): vedi `BACKLOG.md`
 
 ## Limiti attuali
