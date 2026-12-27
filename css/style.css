@@ -13,6 +13,7 @@
   --azione-scura: #3a8fc0;
   --azione-velo: #5fb8e824;
   --su-azione: #06202e;
+  --calendario-acqua: #2b5f7c; /* giorni in parte: scuro, perché il numero ci sta sopra */
   --tacca: #f5c451;         /* dove dovresti essere adesso, sull'anello */
   --pericolo: #f0705c;      /* errori ed eliminazione */
   --pericolo-velo: #f0705c24;
@@ -114,12 +115,8 @@ input {
 .riquadri { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
 .riquadro { display: flex; flex-direction: column; padding: 12px 14px; background: var(--superficie); border: 1px solid var(--bordo); border-radius: var(--raggio); }
 .riquadro-valore { font: 700 27px/1.2 var(--titoli); }
+.riquadro-valore.lungo { font-size: 21px; line-height: 32px; }
 .riquadro-nome { font-weight: 600; }
-.riquadro-nota { font-size: 13.5px; color: var(--testo-tenue); }
-.scheda .riquadri { margin-bottom: 0; }
-.scheda .riquadro { padding: 0; border: 0; background: none; }
-.parte { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--bordo); }
-.parte h3 { margin: 0 0 4px; font-size: 15px; font-weight: 700; color: var(--testo-tenue); }
 .scheda h3 { margin: 18px 0 2px; font-size: 14px; font-weight: 700; color: var(--testo-tenue); }
 .sotto-riquadri { margin: -4px 4px 16px; }
 .frase { margin: 0; font-size: 17px; }
@@ -135,10 +132,32 @@ input {
 .legenda span { display: flex; align-items: center; gap: 7px; }
 .legenda span::before { content: ''; width: 12px; height: 12px; border-radius: 3px; background: var(--azione); }
 .legenda .segno-obiettivo::before { width: 16px; height: 2px; border-radius: 0; background: var(--tacca); }
-.giorni h2 { margin: 22px 4px 0; }
-.giorni .nota { margin: 0 4px 10px; }
-.giorno-stato { display: block; }
-.freccia { color: var(--testo-tenue); font-size: 22px; line-height: 1; }
+.periodo .scelta { padding: 0 4px; }
+.date { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; margin-top: 12px; }
+.date .etichetta { margin: 0; }
+.date input { margin-top: 5px; }
+.date .errore { grid-column: 1 / -1; }
+
+/* Calendario */
+.calendario { margin: 22px 0 24px; }
+.calendario .nota { margin: 4px 0 10px; text-align: center; }
+.mese-testa { display: flex; align-items: center; justify-content: space-between; }
+.mese-testa .tondo { font: 600 26px/1 var(--titoli); }
+.mese { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; touch-action: pan-y; }
+.mese-nome { text-align: center; font-size: 13px; color: var(--testo-tenue); }
+.casella {
+  --pieno: 0%;
+  position: relative; display: flex; align-items: center; justify-content: center; height: 50px; border: 1px solid var(--bordo); border-radius: 10px;
+  background: linear-gradient(to top, var(--calendario-acqua) var(--pieno), var(--superficie) var(--pieno)); color: var(--testo); font-weight: 700; text-decoration: none;
+}
+.casella small { position: absolute; right: 5px; bottom: 2px; color: inherit; font-weight: 700; line-height: 1.2; }
+.casella.raggiunta { background: var(--azione); color: var(--su-azione); }
+.casella.esclusa { background: none; border: 2px dashed var(--testo-tenue); color: var(--testo-tenue); }
+.casella.futura { border-color: transparent; background: none; color: var(--testo-tenue); opacity: .5; font-weight: 400; }
+.casella[aria-current] { outline: 2px solid var(--testo); outline-offset: -1px; }
+.calendario .legenda { justify-content: center; margin-top: 12px; }
+.legenda .segno-parte::before { border: 1px solid var(--bordo); background: linear-gradient(to top, var(--calendario-acqua) 55%, var(--superficie) 55%); }
+.legenda .segno-escluso::before { border: 1.5px dashed var(--testo-tenue); background: none; }
 
 /* Un giorno */
 .giorno-numeri { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }

@@ -1,6 +1,15 @@
 // Novità mostrate nell'app, in parole semplici. La più recente per prima.
 export const NOVITA = [
   {
+    versione: '0.5.0',
+    nome: 'Il calendario',
+    data: '27 dicembre 2026',
+    voci: [
+      'I giorni passati sono in un calendario: ogni giorno si riempie in base a quanto hai bevuto.',
+      'Statistiche anche su un anno, o tra due date scelte da te.',
+    ],
+  },
+  {
     versione: '0.4.0',
     nome: 'Mettere ordine',
     data: '27 dicembre 2026',

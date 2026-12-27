@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 "Il calendario" (2026-12-27)
+
+- Calendario mensile al posto della lista dei giorni, con frecce e scorrimento col dito
+- Periodi: 1 anno (dodici mesi) e date a scelta, oltre a 7 e 30 giorni
+- Oltre 62 giorni il grafico mostra la media di ogni mese
+
 ## 0.4.0 "Mettere ordine" (2026-12-27)
 
 - Statistiche: grafici non interattivi con i valori scritti, lista dei giorni, frase che riassume le abitudini

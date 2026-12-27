@@ -5,12 +5,12 @@
 1. ✓ Web solo locale (0.1.0, ritocchi fino alla 0.1.3)
 2. ✓ Statistiche (0.2.0), con la barra in basso: Oggi, "+", Statistiche
 3. ✓ Bevute configurabili e bevuta abituale (0.3.0), prima dell'APK
-4. ✓ Statistiche più semplici, giorni passati, Ricomincia da zero (0.4.0)
-5. Login Google, regole Firestore, sincronizzazione (0.5.0), prima sul sito. L'Account si apre dal Profilo. Da valutare: leggere solo gli ultimi 400 giorni. Compresi:
+4. ✓ Statistiche più semplici, giorni passati, Ricomincia da zero (0.4.0), calendario e periodi (0.5.0)
+5. Login Google, regole Firestore, sincronizzazione (0.6.0), prima sul sito. L'Account si apre dal Profilo. Da valutare: scaricare tutto una volta e poi solo le novità, perché calendario e periodi a scelta usano tutto lo storico. Compresi:
    - pagina sulla privacy e "Cancella i miei dati online": la useranno anche amici di Davide, che dalla console può vedere i dati
    - accesso chiuso: solo le email scelte da Davide, controllate dalle regole Firestore e mai scritte nel repo
    - "Ricomincia da zero" deve cancellare anche dall'account e dagli altri dispositivi: oggi svuota l'archivio senza lasciare segni
-6. APK con Capacitor e notifiche (0.6.0), con lo stesso login: i dati del sito passano così
+6. APK con Capacitor e notifiche (0.7.0), con lo stesso login: i dati del sito passano così
 7. Uso reale e correzioni, fino alla 1.0.0
 
 ## Decisioni prese con Davide (26/12/2026)
@@ -27,7 +27,8 @@
 - "Pausa massima tra i promemoria" (`pausaMassimaMin`, 30-360, iniziale 150) al posto di "intervallo base"; il minimo di 30 minuti resta fisso
 - Tutto configurabile, ma con valori iniziali sensati: chi vuole solo iniziare non compila venti campi
 - Le bevute si scelgono da un catalogo o si creano (27/12/2026)
-- Statistiche: pochi elementi da toccare. Solo il periodo e la lista dei giorni; i grafici si guardano (27/12/2026)
+- Statistiche: pochi elementi da toccare. Solo il periodo e i giorni; i grafici si guardano (27/12/2026)
+- I giorni passati stanno in un calendario mensile, non in una lista. Periodi: 7, 30, 1 anno, date a scelta (27/12/2026)
 - Niente orari diversi nel weekend
 - L'app la usano Davide e gli amici a cui la offre, non è aperta a tutti
 
@@ -41,6 +42,7 @@
 
 ## Scelte mie, da confermare con l'uso
 
+- "1 anno" sono dodici mesi di calendario con quello in corso. Il periodo scelto non parte da prima dei dati. Oltre 62 giorni il grafico va per mesi
 - Statistiche: oggi si vede ma non entra nelle medie. I giorni senza bevute non entrano nemmeno nei giorni a obiettivo, ma interrompono la serie. Un giorno escluso si salta. Le abitudini usano tutti i giorni, non il periodo scelto
 - Correggendo un giorno passato, l'obiettivo si ricalcola con il peso di allora
 - Dal "+" si segnano solo bevute di oggi, mai nel futuro. Per i giorni passati c'è la pagina del giorno

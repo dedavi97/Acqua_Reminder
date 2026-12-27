@@ -1,6 +1,6 @@
 # Stato del progetto
 
-Versione **0.4.0**, 27 dicembre 2026. Tappa 4 di 7, non ancora pubblicata.
+Versione **0.5.0**, 27 dicembre 2026. Tappa 4 di 7, non ancora pubblicata.
 
 ## Funziona
 
@@ -8,13 +8,13 @@ Versione **0.4.0**, 27 dicembre 2026. Tappa 4 di 7, non ancora pubblicata.
 - Bevute configurabili e bevuta abituale
 - Bevute: segnare, correggere, eliminare con Annulla
 - Ritmo e orario del prossimo promemoria nella pagina Oggi
-- Statistiche: 7 e 30 giorni, serie, abitudini
+- Statistiche: 7 giorni, 30 giorni, 1 anno o date a scelta, calendario, serie, abitudini
 - Giorni passati da rivedere e correggere, giorni da non contare, Ricomincia da zero
 - Uso offline
 
 ## Da fare
 
-- Prova della 0.4.0 in locale, poi pubblicazione
+- Prova della 0.5.0 in locale, poi pubblicazione
 - Login e sincronizzazione, poi APK con le notifiche (prototipo già provato): vedi `BACKLOG.md`
 
 ## Limiti attuali

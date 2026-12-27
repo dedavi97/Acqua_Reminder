@@ -404,9 +404,10 @@ const riempiGiorni = (n) => b.esegui(`Promise.all([import('/js/archivio.js'), im
 })`);
 const titoli = `[...document.querySelectorAll('#statistiche .riquadro-valore')].map((e) => e.textContent)`;
 
-const riga = (n) => `document.querySelectorAll('.giorni .bevuta')[${n}].innerText.replace(/\\s+/g, ' ').trim()`;
+const casella = (giorno) => `document.querySelector('.casella[href="#giorno-${giorno}"]').getAttribute('aria-label')`;
+const suStatistiche = () => b.aspetta(`document.querySelectorAll('a.casella').length === 10`); // luglio, fino a oggi
 const apriGiorno = async (giorno, quanteBevute) => {
-  await clicca(`.giorni a[href="#giorno-${giorno}"]`);
+  await clicca(`.casella[href="#giorno-${giorno}"]`);
   await visibile('giorno');
   await b.aspetta(`document.querySelectorAll('#giorno-lista .bevuta').length === ${quanteBevute}`);
 };
@@ -422,13 +423,75 @@ test('statistiche: primo giorno, poi 7 e 30 giorni, e da toccare solo periodo e 
   // Ultimi 6 giorni interi: 4 da 2.500 e 2 da 1.800, obiettivo 2.400.
   assert.deepEqual(await b.esegui(titoli), ['2.267 ml', '4 su 6', '2', '2']);
   assert.match(await b.esegui(`document.querySelector('#statistiche .frase').textContent`), /^Bevi di più tra le 18 e le 21 e (il|la) \S+\.$/);
-  assert.match(await b.esegui(riga(0)), /^Oggi –/);
-  assert.match(await b.esegui(riga(1)), /^Ieri obiettivo ✓ 2\.500 ml/);
-  assert.match(await b.esegui(riga(3)), /^Martedì 7 luglio 1\.800 ml/);
-  assert.equal(await b.esegui(`document.querySelectorAll('#statistiche :is(button, a, summary, [tabindex])').length`), 2 + 7);
+  assert.equal(await b.esegui(casella('2026-07-10')), 'Venerdì 10 luglio: nessuna bevuta');
+  assert.equal(await b.esegui(casella('2026-07-09')), 'Giovedì 9 luglio: 2.500 ml su 2.400 ml, obiettivo raggiunto');
+  assert.equal(await b.esegui(casella('2026-07-07')), 'Martedì 7 luglio: 1.800 ml su 2.400 ml');
+  assert.equal(await b.esegui(`document.querySelectorAll('#statistiche .risultati :is(button, a, summary, input)').length`), 2 + 10); // frecce e giorni
   await clicca('.periodo .scelta', '30');
   assert.equal(await b.esegui(`document.querySelector('.colonne').querySelectorAll('.colonna').length`), 29); // oggi è ancora vuoto
-  assert.equal(await b.esegui(`document.querySelectorAll('.giorni .bevuta').length`), 30);
+  await clicca('.periodo .scelta', '1 anno');
+  assert.deepEqual(await b.esegui(`[...document.querySelectorAll('.colonne')[0].querySelectorAll('text:not(.valore)')].map((e) => e.textContent)`),
+    ['ago', 'set', 'ott', 'nov', 'dic', 'gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug']);
+  assert.equal(await b.esegui(`document.querySelectorAll('.colonne')[0].querySelectorAll('.valore').length`), 3); // il 31 maggio, giugno e luglio
+  assert.deepEqual(b.errori, []);
+});
+
+test('statistiche tra due date scelte, con gli errori spiegati', async () => {
+  await iniziaCon();
+  await riempiGiorni(40);
+  await apri('#statistiche');
+  await suStatistiche();
+  await clicca('.periodo .scelta', 'Scegli');
+  const data = (nome, valore) => b.esegui(`{ const c = document.querySelector('.date [name=${nome}]'); c.focus(); c.value = '${valore}'; c.dispatchEvent(new Event('change')); }`);
+  const errore = () => b.esegui(`document.querySelector('.date .errore').textContent`);
+  assert.deepEqual(await b.esegui(`[...document.querySelectorAll('.date input')].map((c) => c.value)`), ['2026-07-01', '2026-07-10']);
+  await data('al', '2026-07-08');
+  await data('dal', '2026-07-07');
+  assert.deepEqual((await b.esegui(titoli)).slice(0, 2), ['2.150 ml', '1 su 2']);
+  assert.ok(await b.esegui(`document.activeElement.name === 'dal'`)); // il campo non sparisce mentre si scrive
+  await data('dal', '2026-07-09');
+  assert.match(await errore(), /dopo la seconda/);
+  await data('al', '2026-07-11');
+  assert.match(await errore(), /futuro/);
+  await data('al', '');
+  assert.match(await errore(), /tutte e due/);
+  await data('al', '2026-07-10');
+  await data('dal', '0002-01-01'); // si parte dal primo giorno con dei dati, il 31 maggio
+  assert.equal(await errore(), '');
+  assert.equal((await b.esegui(titoli))[1], '27 su 40');
+  await data('al', '2026-05-01'); // tutto prima dei dati
+  await data('dal', '2026-04-01');
+  assert.deepEqual((await b.esegui(titoli)).slice(0, 2), ['–', '–']);
+  await clicca('.periodo .scelta', '7 giorni');
+  assert.ok(await b.esegui(`document.querySelector('.date').hidden`));
+  assert.deepEqual(b.errori, []);
+});
+
+test('il calendario cambia mese con le frecce e col dito, e lo ritrovi tornando', async () => {
+  await iniziaCon();
+  await riempiGiorni(40); // dal 31 maggio
+  await apri('#statistiche');
+  await suStatistiche();
+  const mese = () => b.esegui(`document.querySelector('.mese-testa h2').textContent`);
+  const dito = (dx, dy = 0) => b.esegui(`{ const g = document.querySelector('.mese'); const e = (t, x, y) => g.dispatchEvent(new PointerEvent(t, { pointerType: 'touch', clientX: x, clientY: y })); e('pointerdown', 200, 300); e('pointerup', ${200 + dx}, ${300 + dy}); }`);
+  assert.equal(await mese(), 'Luglio 2026');
+  assert.ok(await b.esegui(`document.querySelector('[aria-label="Mese dopo"]').disabled`));
+  await clicca('[aria-label="Mese prima"]');
+  assert.equal(await mese(), 'Giugno 2026');
+  assert.equal(await b.esegui(`document.querySelectorAll('a.casella').length`), 30);
+  await dito(90, 80); // in diagonale: si sta scorrendo la pagina
+  assert.equal(await mese(), 'Giugno 2026');
+  await dito(90);
+  assert.equal(await mese(), 'Maggio 2026');
+  await dito(90); // prima dei dati non si va
+  assert.equal(await mese(), 'Maggio 2026');
+  await dito(-90);
+  assert.equal(await mese(), 'Giugno 2026');
+  await apriGiorno('2026-06-15', 2);
+  await b.esegui('history.back()');
+  await visibile('statistiche');
+  await b.aspetta(`!!document.querySelector('.mese-testa')`);
+  assert.equal(await mese(), 'Giugno 2026');
   assert.deepEqual(b.errori, []);
 });
 
@@ -437,9 +500,9 @@ test('statistiche: il + si apre sopra, la bevuta si vede subito, e si torna a Og
   await clicca('#menu a', 'Statistiche');
   await visibile('statistiche');
   await segna('Bicchiere');
-  await b.aspetta(`location.hash === '#statistiche' && document.querySelector('.giorni .bevuta-ml')?.textContent === '250 ml'`);
+  await b.aspetta(`location.hash === '#statistiche' && document.querySelector('.casella[aria-current]')?.getAttribute('aria-label').includes('250 ml')`);
   await clicca('#avviso-azione');
-  await b.aspetta(`document.querySelector('.giorni .bevuta-ml').textContent === '–'`);
+  await b.aspetta(`document.querySelector('.casella[aria-current]').getAttribute('aria-label').includes('nessuna bevuta')`);
   await clicca('#menu a', 'Oggi');
   await suOggi();
   assert.equal(await b.esegui(`document.querySelector('#menu [aria-current]').textContent`), 'Oggi');
@@ -450,7 +513,7 @@ test('un giorno passato si corregge: modifica, elimina con Annulla, aggiungi, Sp
   await iniziaCon();
   await riempiGiorni(3);
   await apri('#statistiche');
-  await b.aspetta(`document.querySelectorAll('.giorni .bevuta').length === 7`);
+  await suStatistiche();
   await apriGiorno('2026-07-08', 2);
   assert.equal(await testo('giorno-titolo'), 'Mercoledì 8 luglio');
   assert.equal(await testo('giorno-totale'), '2.500 ml');
@@ -485,7 +548,7 @@ test('un giorno passato si corregge: modifica, elimina con Annulla, aggiungi, Sp
   await b.aspetta(`document.getElementById('giorno-obiettivo').textContent === 'su 2.900 ml, il 84%'`);
   await b.esegui('history.back()');
   await visibile('statistiche');
-  await b.aspetta(`document.querySelectorAll('.giorni .bevuta-ml')[2].textContent === '2.450 ml'`);
+  await b.aspetta(`${casella('2026-07-08')}.includes('2.450 ml su 2.900 ml')`);
   await clicca('#menu a', 'Oggi'); // oggi non è cambiato
   await suOggi();
   assert.equal(await testo('bevuto'), '0');
@@ -497,7 +560,7 @@ test('le frecce scorrono i giorni e indietro torna subito alle Statistiche', asy
   await iniziaCon();
   await riempiGiorni(2);
   await apri('#statistiche');
-  await b.aspetta(`document.querySelectorAll('.giorni .bevuta').length === 7`);
+  await suStatistiche();
   await apriGiorno('2026-07-09', 2);
   await clicca('#giorno-prima');
   await b.aspetta(`document.getElementById('giorno-titolo').textContent === 'Mercoledì 8 luglio'`);
@@ -531,7 +594,7 @@ test('"Non contare questo giorno": resta anche cambiando Sport o il profilo', as
   await iniziaCon();
   await riempiGiorni(3);
   await apri('#statistiche');
-  await b.aspetta(`document.querySelectorAll('.giorni .bevuta').length === 7`);
+  await suStatistiche();
   assert.deepEqual(await b.esegui(titoli), ['2.267 ml', '2 su 3', '2', '2']);
   await apriGiorno('2026-07-07', 2);
   await clicca('#giorno-esclusa');
@@ -539,7 +602,7 @@ test('"Non contare questo giorno": resta anche cambiando Sport o il profilo', as
   await b.esegui('history.back()');
   await visibile('statistiche');
   await b.aspetta(`${titoli}[1] === '2 su 2'`);
-  assert.match(await b.esegui(riga(3)), /non contato 1\.800 ml/);
+  assert.match(await b.esegui(casella('2026-07-07')), /1\.800 ml.*non contato/);
 
   await apriGiorno('2026-07-10', 0);
   await clicca('#giorno-esclusa');
@@ -608,6 +671,11 @@ test('nessuna schermata esce dai bordi a 360 px', async () => {
     for (const pagina of ['oggi', 'aggiungi', 'statistiche', 'nuova', 'giorno-2026-07-10', 'nuova-2026-07-09', 'profilo', 'aiuto']) {
       await b.esegui(`location.hash = '${pagina}'`);
       await b.aspetta(`location.hash === '#${pagina}'`);
+      if (pagina === 'statistiche') {
+        await b.aspetta(`!!document.querySelector('a.casella')`);
+        await clicca('.periodo .scelta', 'Scegli');
+        assert.ok(await b.esegui(`document.querySelector('a.casella').getBoundingClientRect().width >= 44`), 'giorni troppo stretti da toccare');
+      }
       assert.ok(await b.esegui(`document.documentElement.scrollWidth <= 360`), pagina);
     }
     await b.esegui(`location.hash = 'oggi'`);
