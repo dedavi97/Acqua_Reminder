@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0 "Ovunque" (2026-12-27)
+
+- Account Google facoltativo e copia online su Firebase, con aggiornamento in tempo reale tra dispositivi
+- Primo accesso: per le bevute che l'account non ha si sceglie tra Carica, Lascia solo qui ed Elimina
+- "Ricomincia da zero" vale anche online e sugli altri dispositivi
+- "Cancella i dati online" e pagina Privacy
+- Le regole di accesso sono in `firestore.rules`
+
 ## 0.5.1 "Anche ieri" (2026-12-27)
 
 - Il calendario torna indietro anche nei mesi senza dati

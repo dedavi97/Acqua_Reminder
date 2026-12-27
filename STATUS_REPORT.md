@@ -1,6 +1,6 @@
 # Stato del progetto
 
-Versione **0.5.1**, 27 dicembre 2026. Tappa 4 di 7.
+Versione **0.6.0**, 27 dicembre 2026. Tappa 5 di 7, non ancora pubblicata.
 
 ## Funziona
 
@@ -10,14 +10,16 @@ Versione **0.5.1**, 27 dicembre 2026. Tappa 4 di 7.
 - Ritmo e orario del prossimo promemoria nella pagina Oggi
 - Statistiche: 7 giorni, 30 giorni, 1 anno o date a scelta, calendario, serie, abitudini
 - Giorni passati da rivedere e correggere, giorni da non contare, Ricomincia da zero
+- Account Google facoltativo, copia online, privacy
 - Uso offline
 
 ## Da fare
 
-- Login e sincronizzazione, poi APK con le notifiche (prototipo già provato): vedi `BACKLOG.md`
+- Prova a mano della 0.6.0 con l'account vero e due dispositivi, poi pubblicazione
+- APK con le notifiche (prototipo già provato): vedi `BACKLOG.md`
 
 ## Limiti attuali
 
 - Nessuna notifica: arriva con l'APK (tappa 6)
-- Dati su un solo dispositivo, senza copia: il backup arriva con la tappa 5
+- Senza account i dati stanno su un solo dispositivo, senza copia
 - Dal sito all'APK i dati passeranno con l'account

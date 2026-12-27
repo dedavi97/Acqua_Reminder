@@ -48,8 +48,6 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .marchio img { border-radius: 12px; flex: none; }
 .marchio-nome { display: block; font: 600 20px/1.2 var(--titoli); }
 .marchio-stato { display: block; font-size: 13px; line-height: 1.3; color: var(--testo-tenue); }
-.stato-corto { display: none; }
-@media (max-width: 400px) { .stato-lungo { display: none; } .stato-corto { display: inline; } }
 .azioni { display: flex; gap: 8px; flex: none; }
 .tondo {
   width: 44px; height: 44px; flex: none; display: grid; place-items: center; padding: 0; overflow: hidden; border-radius: 50%;
@@ -177,6 +175,15 @@ a.pulsante { text-decoration: none; }
 [aria-checked="true"] .leva { background: var(--azione); }
 [aria-checked="true"] .leva::before { background: var(--su-azione); transform: translateX(18px); }
 .suggerimento[aria-pressed="true"] { background: var(--azione-velo); border-style: solid; border-color: var(--azione); }
+
+/* Account */
+a { color: var(--azione); }
+a.riga-scelta { margin: 0 0 16px; text-decoration: none; }
+.freccia { color: var(--testo-tenue); font-size: 24px; line-height: 1; }
+.stato-account { font-weight: 700; }
+#account-email:empty, .stato-account:empty { display: none; }
+.elenco-giorni { max-height: 180px; margin: 0; padding: 0 0 0 20px; overflow-y: auto; color: var(--testo-tenue); }
+#privacy h2 { margin: 20px 0 6px; }
 
 /* Aiuto */
 .avvertenza { margin-bottom: 10px; padding: 18px 16px 8px; background: var(--superficie); border: 1px solid var(--testo-tenue); border-radius: var(--raggio); font-size: 17px; }

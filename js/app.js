@@ -1,19 +1,23 @@
 // Schermate e tocchi. I dati passano sempre da archivio.js, le regole da modello.js.
 import {
   CATALOGO, MASSIMO_MISURE, PROFILO_PREDEFINITO, bevutaDaModulo, calcolaObiettivo, calcolaRitmo, correggiGiornata, creaGiornata, creaProfilo,
-  dataLocale, istanteLocale, leggiIntero, leggiPeso, mlGiaUsati, nomeBevuta, numero, nuovaBevuta, oraLocale, ordinaRecenti, pesoValido, prossimoPromemoria,
+  dataLocale, giornataAutomatica, istanteLocale, leggiIntero, leggiPeso, mlGiaUsati, nomeBevuta, numero, nuovaBevuta, oraLocale, ordinaRecenti, pesoValido, prossimoPromemoria,
   ripristinata, segnaEliminata, testoMl, totaleMl,
 } from './modello.js';
 import {
   cancellaBevute, chiediPersistenza, leggiBevute, leggiBevuteDel, leggiGiornata, leggiGiornate, leggiProfilo, salvaBevuta, salvaBevutaEGiornata, salvaGiornata, salvaProfilo,
 } from './archivio.js';
+import {
+  accedi, avviaAccount, cancellaOnline, caricaTutti, eliminaDaQui, esci, lasciaSoloQui, preparaAccesso, sincronizza, statoAccount,
+} from './account.js';
 import { NOVITA } from './changelog.js';
 import { crea } from './elementi.js';
 import { disegnaStatistiche, nomeGiorno } from './pagina-statistiche.js';
 import { spostaGiorno } from './statistiche.js';
 
 const $ = (id) => document.getElementById(id);
-const PAGINE = ['oggi', 'aggiungi', 'nuova', 'statistiche', 'profilo', 'aiuto'];
+const PAGINE = ['oggi', 'aggiungi', 'nuova', 'statistiche', 'profilo', 'aiuto', 'account', 'privacy'];
+const SEMPRE = ['aiuto', 'privacy']; // si aprono anche senza profilo o con i dati guasti
 const DEL_GIORNO = /^(giorno|nuova)-(\d{4}-\d{2}-\d{2})$/; // #giorno-2026-07-09, e #nuova-... per aggiungervi una bevuta
 const MODIFICA = 'modifica-'; // indirizzo #modifica-<id>: stesso modulo di "nuova"
 
@@ -67,7 +71,10 @@ async function rileggi() {
   const letto = await leggiProfilo();
   let nuova = await leggiGiornata(giorno);
   if (letto && !nuova) {
-    nuova = creaGiornata(letto, giorno, {}, adesso);
+    nuova = giornataAutomatica(letto, giorno);
+    await salvaGiornata(nuova);
+  } else if (letto && (nuova.pesoUsato !== letto.pesoKg || nuova.sessoUsato !== letto.sesso)) {
+    nuova = creaGiornata(letto, giorno, nuova, adesso); // il profilo è arrivato da un altro dispositivo
     await salvaGiornata(nuova);
   }
   const lette = await leggiBevuteDel(giorno);
@@ -90,6 +97,7 @@ async function scriviDati(operazione, seFallisce) {
     await controllaGiorno();
     await operazione();
     await rileggi();
+    sincronizza().catch(console.error); // non si aspetta: prima viene il dispositivo
     return true;
   } catch (e) {
     console.error(e);
@@ -113,8 +121,8 @@ function mostraPagina() {
     return;
   }
   let pagina = daModificare || richiesta === 'nuova' || cosa === 'nuova' ? 'bevuta' : cosa === 'giorno' ? 'giorno' : PAGINE.includes(richiesta) ? richiesta : 'oggi';
-  if (guasto && pagina !== 'aiuto') pagina = 'guasto';
-  else if (!profilo && pagina !== 'aiuto') pagina = 'profilo';
+  if (guasto && !SEMPRE.includes(pagina)) pagina = 'guasto';
+  else if (!profilo && !SEMPRE.includes(pagina)) pagina = 'profilo';
 
   const pannello = pagina === 'aggiungi';
   if (pannello) pagina = $('statistiche').hidden ? 'oggi' : 'statistiche';
@@ -129,9 +137,11 @@ function mostraPagina() {
     else a.removeAttribute('aria-current');
   }
   if (pagina === 'giorno' && aperto?.giorno !== giorno) aperto = null;
+  ricordaDiScegliere();
   ridisegna();
   if (pagina === 'bevuta') apriModulo(daModificare ?? richiesta);
   if (pagina === 'profilo') apriModulo('profilo');
+  if ((pagina === 'account' || (pagina === 'profilo' && !profilo)) && !statoAccount().account) preparaAccesso();
   pannelloAtteso = pannello;
   if (pannello) apriPannello();
   else $('aggiungi').close();
@@ -187,13 +197,107 @@ async function cambiaNelGiorno(nome) {
 
 async function ricomincia() {
   const quante = (await leggiBevute()).length;
-  if (!confirm(`Cancello tutte le bevute (${quante}) e le statistiche? Il profilo resta com’è. Non si può annullare.`)) return;
+  const ovunque = statoAccount().account ? ' Spariscono anche online e sugli altri tuoi dispositivi.' : '';
+  if (!confirm(`Cancello tutte le bevute (${quante}) e le statistiche?${ovunque} Il profilo resta com’è. Non si può annullare.`)) return;
   const nuova = creaGiornata(profilo, dataLocale(new Date()));
   if (!await scriviDati(() => cancellaBevute(nuova), 'Non sono riuscito a cancellare. Non è cambiato nulla: riprova.')) return;
   for (const chiave of bozze.keys()) if (chiave !== 'profilo') bozze.delete(chiave);
   aperto = null;
   chiudiPagina();
   avvisa('Si riparte da zero');
+}
+
+/* ---------- Account e copia online ---------- */
+
+const quando = (istante) => {
+  const d = new Date(istante);
+  return `${dataLocale(d) === dataLocale(new Date()) ? 'oggi' : nomeGiorno(dataLocale(d)).toLowerCase()} alle ${oraLocale(d)}`;
+};
+
+function disegnaAccount() {
+  const { account, fase, daConfermare, messaggio } = statoAccount();
+  $('stato-breve').textContent = !account ? 'Solo in locale'
+    : { fermo: 'Sincronizzato', 'in-corso': 'Sincronizzo…', 'da-confermare': 'Da scegliere', offline: 'Offline', errore: 'Non sincronizzato' }[fase];
+  const stato = fase === 'errore' ? messaggio
+    : !account ? 'Non attivo: i dati stanno solo qui.'
+      : {
+        fermo: `Sincronizzato ${account.ultimaIl ? quando(account.ultimaIl) : ''}`,
+        'in-corso': 'Sincronizzo…',
+        'da-confermare': 'Ci sono bevute da scegliere.',
+        offline: 'Senza rete: mi metto in pari appena torna.',
+      }[fase];
+  for (const e of document.querySelectorAll('[data-stato-account]')) if (e.textContent !== stato) e.textContent = stato;
+  if (!profilo && fase !== 'errore') {
+    document.querySelector('#benvenuto-account [data-stato-account]').textContent = !account ? ''
+      : fase === 'fermo' ? `Accesso fatto con ${account.email}. Nell’account non c’è ancora un profilo: compilalo qui sotto.` : stato;
+  }
+  document.querySelector('#benvenuto-account [data-accedi]').hidden = !!account;
+  $('account-email').textContent = account ? `Account: ${account.email}` : '';
+  $('account-accedi').hidden = !!account;
+  $('account-esci').hidden = !account;
+  $('account-ora').hidden = !account || ['in-corso', 'da-confermare'].includes(fase);
+  $('zona-online').hidden = !account || fase === 'da-confermare';
+
+  $('da-scegliere').hidden = fase !== 'da-confermare';
+  $('da-scegliere-titolo').textContent = daConfermare.length === 1 ? 'Una bevuta solo qui' : `${numero(daConfermare.length)} bevute solo qui`;
+  const giorni = new Map();
+  for (const b of daConfermare) {
+    const g = dataLocale(new Date(b.istante));
+    giorni.set(g, [...(giorni.get(g) ?? []), b]);
+  }
+  $('da-scegliere-lista').replaceChildren(...[...giorni].sort(([a], [b]) => (a < b ? 1 : -1))
+    .map(([g, sue]) => crea('li', '', `${nomeGiorno(g)}: ${testoMl(totaleMl(sue))}`)));
+  ricordaDiScegliere();
+}
+
+// Avviso fisso, ma non nella pagina Account: lì coprirebbe proprio i tasti della scelta.
+const INVITO = ['Ci sono bevute che il tuo account non ha.', { nome: 'Scegli', fai: () => { location.hash = 'account'; } }];
+function ricordaDiScegliere() {
+  const serve = statoAccount().fase === 'da-confermare' && $('account').hidden;
+  if (serve === (avvisoFisso === INVITO)) return;
+  if (serve) {
+    if (!avvisoFisso) { avvisoFisso = INVITO; if ($('avviso').hidden) mostraAvviso(...INVITO); }
+  } else {
+    avvisoFisso = null;
+    chiudiAvviso();
+  }
+}
+
+// Sono arrivati dati da un altro dispositivo.
+async function arrivanoDati() {
+  const primaVolta = !profilo;
+  await rileggi();
+  if (primaVolta && profilo) { // il profilo era nell'account: niente da compilare
+    bozze.delete('profilo');
+    modulo = null;
+    if (location.hash === '#oggi') mostraPagina();
+    else location.replace('#oggi');
+    return;
+  }
+  // Un profilo aperto ma non toccato si aggiorna. Quello che stai scrivendo resta.
+  if (modulo?.chiave === 'profilo') {
+    riordinaBozze();
+    if (!bozze.has('profilo')) { modulo = null; apriModulo('profilo'); }
+  }
+  ridisegna();
+}
+
+async function scegli(azione, testo) {
+  for (const b of document.querySelectorAll('#da-scegliere button')) b.disabled = true;
+  try {
+    await azione();
+    avvisa(testo);
+  } catch (e) {
+    console.error(e);
+    avvisa('Non sono riuscito. Riprova.');
+  } finally {
+    for (const b of document.querySelectorAll('#da-scegliere button')) b.disabled = false;
+  }
+}
+
+async function cancellaCopia() {
+  if (!confirm('Cancello la copia online ed esco dall’account, anche sugli altri tuoi dispositivi? Quello che c’è sui dispositivi resta. Non si può annullare.')) return;
+  avvisa(await cancellaOnline() ? 'Dati online cancellati' : 'Non sono riuscito a cancellare tutto. Riprova.');
 }
 
 /* ---------- Oggi ---------- */
@@ -334,6 +438,8 @@ function usaModulo(m) {
     $('profilo-salva').textContent = profilo ? 'Salva' : 'Inizia';
     $('profilo-chiudi').hidden = !profilo;
     $('benvenuto').hidden = !!profilo;
+    $('benvenuto-account').hidden = !!profilo;
+    $('apri-account').hidden = !profilo;
     $('altri-campi').hidden = !profilo;
     $('zona-ricomincia').hidden = !profilo;
     disegnaScelte();
@@ -590,6 +696,15 @@ $('giorno-prima').onclick = () => cambiaGiorno(-1);
 $('giorno-dopo').onclick = () => cambiaGiorno(1);
 for (const nome of ['sport', 'caldo', 'esclusa']) $(`giorno-${nome}`).onclick = () => cambiaNelGiorno(nome);
 $('ricomincia').onclick = ricomincia;
+for (const b of document.querySelectorAll('[data-accedi]')) b.onclick = accedi;
+$('account-esci').onclick = () => esci();
+$('account-ora').onclick = () => sincronizza();
+$('account-cancella').onclick = cancellaCopia;
+$('scelta-carica').onclick = () => scegli(caricaTutti, 'Bevute aggiunte al tuo account');
+$('scelta-lascia').onclick = () => scegli(lasciaSoloQui, 'Restano solo su questo dispositivo');
+$('scelta-elimina').onclick = () => {
+  if (confirm(`Elimino da questo dispositivo ${statoAccount().daConfermare.length} bevute che non sono nel tuo account? Non si può annullare.`)) scegli(eliminaDaQui, 'Bevute eliminate');
+};
 // Oggi sta sempre sotto Statistiche: ci si torna, invece di aprirne un'altra copia.
 for (const a of document.querySelectorAll('a[href="#oggi"]')) {
   a.onclick = (e) => { e.preventDefault(); if (location.hash !== '#oggi') chiudiPagina(); };
@@ -636,3 +751,4 @@ if (location.hash !== '#oggi') {
 }
 await caricaDati();
 avviaOffline().catch(console.error);
+if (!guasto) avviaAccount({ cambia: disegnaAccount, arrivano: arrivanoDati }).catch(console.error);

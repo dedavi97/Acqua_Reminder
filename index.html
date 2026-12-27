@@ -19,7 +19,7 @@
   <header class="testata" id="testata" hidden>
     <a class="marchio" href="#oggi">
       <img src="icons/icon-192.png" alt="" width="42" height="42">
-      <span><span class="marchio-nome">Acqua Reminder</span><span class="marchio-stato"><span data-versione></span> · <span class="stato-lungo">Solo su questo dispositivo</span><span class="stato-corto">Solo in locale</span></span></span>
+      <span><span class="marchio-nome">Acqua Reminder</span><span class="marchio-stato"><span data-versione></span> · <span id="stato-breve">Solo in locale</span></span></span>
     </a>
     <nav class="azioni" aria-label="Altre pagine">
       <a class="tondo" href="#aiuto" aria-label="Aiuto"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.3 2.7c-.9.5-1.3 1.1-1.3 2.1M12 17.5v.1"/></svg></a>
@@ -96,6 +96,12 @@
     <section id="profilo" class="pagina sopra" hidden>
       <div class="sopra-testa"><h1 id="profilo-titolo"></h1><button class="tondo" data-chiudi id="profilo-chiudi" type="button" aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <p id="benvenuto">Ti aiuto a bere abbastanza durante la giornata. Mi bastano pochi dati, che restano su questo dispositivo. Potrai cambiarli quando vuoi.</p>
+      <div class="scheda" id="benvenuto-account">
+        <p>Usi già Acqua Reminder altrove? Accedi e ritrovi profilo e bevute.</p>
+        <button class="pulsante secondario" data-accedi type="button">Accedi con Google</button>
+        <p class="nota" data-stato-account role="status"></p>
+      </div>
+      <a class="riga-scelta" id="apri-account" href="#account"><span>Account e copia online<small data-stato-account></small></span><span class="freccia" aria-hidden="true">›</span></a>
       <form id="modulo-profilo" novalidate>
         <div class="campo" data-campo="pesoKg">
           <label class="etichetta" for="pesoKg">Peso in kg</label>
@@ -139,7 +145,7 @@
         <p class="nota"><strong>È un calcolo approssimativo, non un consiglio medico.</strong> Vale per persone in salute: chi ha problemi di cuore o di reni, o deve limitare i liquidi, segua il proprio medico.</p>
         <div class="campo" id="zona-ricomincia">
           <h2>Ricomincia da zero</h2>
-          <p class="nota">Cancella tutte le bevute e le statistiche, per esempio quando finisci le prove. Il profilo e le tue bevute configurate restano.</p>
+          <p class="nota">Cancella tutte le bevute e le statistiche, per esempio quando finisci le prove. Il profilo e le tue bevute configurate restano. Se hai un account, vale anche online e sugli altri tuoi dispositivi.</p>
           <div class="pila"><button class="pulsante pericolo" id="ricomincia" type="button">Cancella bevute e statistiche</button></div>
         </div>
         <div class="barra-azione"><button class="pulsante primario" id="profilo-salva" type="submit"></button></div>
@@ -217,7 +223,10 @@
         </details>
         <details>
           <summary>I tuoi dati</summary>
-          <p>Restano solo nel browser di questo dispositivo. Se cancelli i dati del browser o perdi il telefono, li perdi. Il telefono e il PC hanno archivi separati.</p>
+          <p>Stanno sul dispositivo che usi. Senza account, se cancelli i dati del browser o perdi il telefono, li perdi, e telefono e PC restano separati.</p>
+          <p>Con un <strong>account Google</strong> (Profilo, poi Account e copia online) c’è anche una copia online: gli altri tuoi dispositivi si aggiornano da soli. Senza rete l’app funziona uguale e si mette in pari dopo.</p>
+          <p>Se cambi la stessa cosa su due dispositivi vince la modifica più recente. Al primo accesso, se qui ci sono bevute che l’account non ha, ti chiedo cosa farne. Il profilo invece è quello dell’account, se c’è già.</p>
+          <p><a href="#privacy">Privacy: chi può vedere i tuoi dati</a></p>
         </details>
         <details>
           <summary>Installazione e uso senza rete</summary>
@@ -234,6 +243,46 @@
           <p>Caratteri Baloo 2 e Nunito, licenza SIL Open Font License 1.1.</p>
         </details>
       </div>
+    </section>
+
+    <section id="account" class="pagina sopra" hidden>
+      <div class="sopra-testa"><h1>Account e copia online</h1><button class="tondo" data-chiudi type="button" aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <p>Tiene una copia dei tuoi dati online e aggiorna gli altri tuoi dispositivi. È facoltativo: senza, i dati stanno solo qui.</p>
+      <p id="account-email"></p>
+      <p class="stato-account" data-stato-account role="status"></p>
+      <div class="scheda" id="da-scegliere" hidden>
+        <h2 id="da-scegliere-titolo"></h2>
+        <p>Sono su questo dispositivo ma non nel tuo account. Cosa vuoi farne?</p>
+        <ul class="elenco-giorni" id="da-scegliere-lista"></ul>
+        <div class="pila">
+          <button class="pulsante primario" id="scelta-carica" type="button">Carica nel mio account</button>
+          <button class="pulsante secondario" id="scelta-lascia" type="button">Lascia solo qui</button>
+          <button class="pulsante pericolo" id="scelta-elimina" type="button">Elimina definitivamente</button>
+        </div>
+      </div>
+      <div class="pila">
+        <button class="pulsante primario" id="account-accedi" data-accedi type="button">Accedi con Google</button>
+        <button class="pulsante secondario" id="account-ora" type="button">Sincronizza adesso</button>
+        <button class="pulsante secondario" id="account-esci" type="button">Esci dall’account</button>
+      </div>
+      <div class="campo" id="zona-online">
+        <h2>Cancella i miei dati online</h2>
+        <p class="nota">Toglie la copia online ed esce dall’account, anche sugli altri tuoi dispositivi. Quello che c’è sui dispositivi resta.</p>
+        <div class="pila"><button class="pulsante pericolo" id="account-cancella" type="button">Cancella i dati online</button></div>
+      </div>
+      <p class="nota"><a href="#privacy">Privacy: chi può vedere i tuoi dati</a></p>
+    </section>
+
+    <section id="privacy" class="pagina sopra" hidden>
+      <div class="sopra-testa"><h1>Privacy</h1><button class="tondo" data-chiudi type="button" aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <h2>Senza account</h2>
+      <p>I tuoi dati restano nel browser del dispositivo. Davide, che gestisce l’app, non li riceve. Non ci sono pubblicità né statistiche sull’uso. Le pagine dell’app arrivano da GitHub, che come ogni sito vede l’indirizzo di rete di chi le apre.</p>
+      <h2>Con l’account</h2>
+      <p>Vengono copiati su Firebase, un servizio di Google: email, nome e foto dell’account Google, che servono per l’accesso, più peso, sesso, orari, bevute, Sport e Caldo.</p>
+      <p>Gli altri utenti non li possono vedere. <strong>Davide sì</strong>: dalla console di Firebase può tecnicamente leggerli. Servono solo a far funzionare la copia, non vengono usati per altro né dati ad altri.</p>
+      <h2>Quanto restano</h2>
+      <p>Finché non li cancelli: Account e copia online, poi <strong>Cancella i dati online</strong>. Resta solo un segno con la data, senza dati, che serve a scollegare gli altri tuoi dispositivi, e la registrazione dell’accesso (email e nome). Per togliere anche quelli scrivi a Davide.</p>
+      <p>Uscire dall’account, da solo, non cancella nulla.</p>
     </section>
 
     <section id="guasto" class="pagina" hidden>

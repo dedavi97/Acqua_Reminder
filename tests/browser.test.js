@@ -2,6 +2,7 @@
 // L'orologio della pagina è finto: parte sempre dalle 16:00 del 10 luglio 2026.
 import test, { after, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { apriBrowser, avviaServer, pausa } from '../strumenti/browser.js';
 
 const PORTA = Number(process.env.PORTA_TEST ?? 8441); // un'altra porta per più prove insieme
@@ -21,6 +22,7 @@ after(async () => {
   server?.kill();
 });
 beforeEach(async () => {
+  await b.sostituisci('js/firebase.js', null);
   await rete(true);
   await b.vai('about:blank');
   await b.invia('Storage.clearDataForOrigin', { origin: URL_APP.slice(0, -1), storageTypes: 'all' });
@@ -668,6 +670,247 @@ test('Ricomincia da zero: chiede conferma, cancella le bevute e tiene il profilo
   assert.deepEqual(b.errori, []);
 });
 
+/* ---------- Account, con un Firebase finto ---------- */
+
+const FINTO = readFileSync(new URL('firebase_finto.js', import.meta.url), 'utf8');
+const conFinto = () => b.sostituisci('js/firebase.js', FINTO);
+const stato = (testoAtteso) => b.aspetta(`document.getElementById('stato-breve').textContent === '${testoAtteso}'`);
+const online = () => b.esegui(`JSON.parse(localStorage.online ?? '{}')`);
+const bevuteOnline = async () => Object.values(await online()).filter((v) => v.tipo === 'bevute' && !v.dato.eliminatoIl);
+const altroDispositivo = () => b.invia('Storage.clearDataForOrigin', { origin: URL_APP.slice(0, -1), storageTypes: 'indexeddb' });
+const daAltrove = (codice) => b.esegui(`import('/js/modello.js').then((m) => { const adesso = new Date(); daAltrove(${codice}); })`);
+async function accedi() {
+  await b.esegui(`location.hash = 'account'`);
+  await visibile('account');
+  await clicca('#account-accedi');
+}
+const tornaAOggi = async () => { await b.esegui(`location.hash = 'oggi'`); await suOggi(); };
+
+test('account: carica nel mio account, poi un altro dispositivo ritrova tutto', async () => {
+  await conFinto();
+  await iniziaCon();
+  await segna('Bicchiere');
+  await suOggi();
+  await accedi();
+  await visibile('da-scegliere');
+  assert.equal(await testo('da-scegliere-titolo'), 'Una bevuta solo qui');
+  assert.deepEqual(await online(), {}); // finché non si sceglie non si tocca nulla
+  await clicca('#scelta-carica');
+  await stato('Sincronizzato');
+  assert.equal((await bevuteOnline()).length, 1);
+  assert.deepEqual(Object.keys(await online()).filter((c) => !c.startsWith('bevute')).sort(), ['giornate-2026-07-10', 'profilo']);
+  await tornaAOggi();
+  await clicca('#sport');
+  await b.aspetta(`JSON.parse(localStorage.online)['giornate-2026-07-10'].dato.sport === true`);
+
+  // Telefono nuovo: basta accedere, senza compilare il profilo.
+  await altroDispositivo();
+  await apri();
+  await visibile('profilo');
+  await clicca('#benvenuto-account [data-accedi]');
+  await suOggi();
+  await quante(1);
+  assert.equal(await testo('obiettivo'), '/ 2.900 ml'); // anche Sport
+  await stato('Sincronizzato');
+  await segna('Sorso');
+  await suOggi();
+  await b.aspetta(`Object.values(JSON.parse(localStorage.online)).filter((v) => v.tipo === 'bevute').length === 2`);
+  await apri(); // alla riapertura si leggono solo le novità
+  await stato('Sincronizzato');
+  assert.ok(await b.esegui(`Number(localStorage.lette)`) <= 1);
+  await quante(2);
+  assert.deepEqual(b.errori, []);
+});
+
+test('account: il profilo e lo Sport già online non si perdono provando l’app altrove', async () => {
+  await conFinto();
+  await iniziaCon({ peso: '80' });
+  await clicca('#sport');
+  await b.aspetta(`document.getElementById('obiettivo').textContent === '/ 2.900 ml'`);
+  await accedi();
+  await stato('Sincronizzato');
+  await altroDispositivo();
+  await sonoLe('2026-07-10T18:00:00+02:00');
+  await iniziaCon({ peso: '120' });
+  await accedi();
+  await stato('Sincronizzato');
+  await tornaAOggi();
+  await b.aspetta(`document.getElementById('obiettivo').textContent === '/ 2.900 ml'`);
+  assert.equal((await inArchivio('leggiProfilo()')).pesoKg, 80);
+  // Da qui in poi vince la modifica più recente, anche dopo essere usciti e rientrati.
+  await b.esegui(`location.hash = 'account'`);
+  await visibile('account');
+  await clicca('#account-esci');
+  await stato('Solo in locale');
+  await b.esegui(`location.hash = 'profilo'`);
+  await visibile('profilo');
+  await scrivi('pesoKg', '90');
+  await clicca('#profilo-salva');
+  await visibile('account');
+  await clicca('#account-accedi');
+  await stato('Sincronizzato');
+  assert.equal((await online()).profilo.dato.pesoKg, 90);
+  assert.equal((await online())['giornate-2026-07-10'].dato.obiettivoMl, 3200);
+  assert.deepEqual(b.errori, []);
+});
+
+test('account: "Lascia solo qui" ed "Elimina definitivamente"', async () => {
+  await conFinto();
+  await iniziaCon();
+  await riempiGiorni(3);
+  await accedi();
+  await visibile('da-scegliere');
+  assert.equal(await b.esegui(`document.querySelector('#da-scegliere-lista li').textContent`), 'Giovedì 9 luglio: 2.500 ml');
+  assert.ok(await b.esegui(`document.getElementById('avviso').hidden`)); // non copre i tasti
+  await apri(); // si può decidere dopo: l'app lo richiede
+  await b.aspetta(`document.getElementById('avviso-azione').textContent === 'Scegli'`);
+  await clicca('#avviso-azione');
+  await visibile('account');
+  assert.ok(await b.esegui(`document.getElementById('avviso').hidden`));
+  await clicca('#scelta-lascia');
+  await stato('Sincronizzato');
+  assert.deepEqual(Object.keys(await online()).sort(), ['giornate-2026-07-10', 'profilo']);
+  assert.equal((await inArchivio('leggiBevute()')).length, 6);
+  await tornaAOggi();
+  await segna('Bicchiere'); // quelle nuove invece si copiano
+  await suOggi();
+  await b.aspetta(`Object.values(JSON.parse(localStorage.online)).filter((v) => v.tipo === 'bevute').length === 1`);
+
+  await b.esegui(`location.hash = 'account'`);
+  await visibile('account');
+  await clicca('#account-esci');
+  await stato('Solo in locale');
+  await clicca('#account-accedi');
+  await visibile('da-scegliere');
+  assert.equal(await testo('da-scegliere-titolo'), '6 bevute solo qui');
+  await b.esegui(`globalThis.confirm = () => true`);
+  await clicca('#scelta-elimina');
+  await stato('Sincronizzato');
+  assert.equal((await inArchivio('leggiTutteLeBevute()')).length, 1);
+  assert.deepEqual((await inArchivio('leggiGiornate()')).map((g) => g.id), ['2026-07-10']);
+  assert.deepEqual(b.errori, []);
+});
+
+test('account: le novità di un altro dispositivo arrivano da sole, e senza rete ci si mette in pari dopo', async () => {
+  await conFinto();
+  await iniziaCon();
+  await accedi();
+  await stato('Sincronizzato');
+  await tornaAOggi();
+  await daAltrove(`[{ chiave: 'bevute-x', tipo: 'bevute', dato: m.nuovaBevuta({ ml: 330, tipo: 'personalizzato' }, { id: 'x', adesso }) }]`);
+  await quante(1);
+  assert.equal(await testo('bevuto'), '330');
+
+  await rete(false);
+  await stato('Offline');
+  await segna('Bicchiere');
+  await suOggi();
+  await quante(2);
+  await clicca('.bevuta', '330');
+  await visibile('bevuta');
+  await clicca('#elimina');
+  await suOggi();
+  await quante(1);
+  assert.equal((await bevuteOnline()).length, 1);
+  await rete(true);
+  await stato('Sincronizzato');
+  assert.deepEqual((await bevuteOnline()).map((v) => v.dato.ml), [250]);
+  assert.ok((await online())['bevute-x'].dato.eliminatoIl);
+  assert.deepEqual(b.errori, []);
+});
+
+test('account: Ricomincia da zero cancella anche online, e un altro dispositivo lo riceve', async () => {
+  await conFinto();
+  await iniziaCon();
+  await riempiGiorni(3);
+  await accedi();
+  await visibile('da-scegliere');
+  await clicca('#scelta-carica');
+  await stato('Sincronizzato');
+  assert.equal((await bevuteOnline()).length, 6);
+  await b.esegui(`location.hash = 'profilo'`);
+  await visibile('profilo');
+  await b.esegui(`globalThis.confirm = (t) => { globalThis.chiesto = t; return true; }`);
+  await clicca('#ricomincia');
+  await b.aspetta(`Object.keys(JSON.parse(localStorage.online)).sort().join() === 'azzeramento,giornate-2026-07-10,profilo'`);
+  assert.match(await b.esegui('chiesto'), /anche online/);
+
+  // Adesso è l'altro dispositivo a ripartire da zero.
+  await tornaAOggi();
+  await stato('Sincronizzato');
+  await segna('Bicchiere');
+  await suOggi();
+  await quante(1);
+  await b.aspetta(`Object.values(JSON.parse(localStorage.online)).some((v) => v.tipo === 'bevute')`);
+  await pausa(20);
+  await daAltrove(`[{ chiave: 'azzeramento', tipo: 'azzeramento', dato: { modificatoIl: adesso.toISOString() } }]`);
+  await quante(0);
+  assert.equal((await inArchivio('leggiTutteLeBevute()')).length, 0);
+  await segna('Sorso'); // quelle dopo valgono
+  await suOggi();
+  await quante(1);
+  await apri();
+  await stato('Sincronizzato');
+  await quante(1);
+  assert.deepEqual(b.errori, []);
+});
+
+test('account: ripartire da zero senza account non cancella poi quello che c’è online', async () => {
+  await conFinto();
+  await iniziaCon();
+  await segna('Bottiglia');
+  await suOggi();
+  await accedi();
+  await visibile('da-scegliere');
+  await clicca('#scelta-carica');
+  await stato('Sincronizzato');
+  await altroDispositivo();
+  await iniziaCon();
+  await segna('Sorso');
+  await suOggi();
+  await b.esegui(`globalThis.confirm = () => true; location.hash = 'profilo'`);
+  await visibile('profilo');
+  await clicca('#ricomincia');
+  await quante(0);
+  await accedi();
+  await stato('Sincronizzato');
+  await tornaAOggi();
+  await quante(1);
+  assert.equal(await testo('bevuto'), '500');
+  assert.deepEqual(b.errori, []);
+});
+
+test('account: cancellare i dati online li toglie tutti, scollega gli altri e lascia quelli qui', async () => {
+  await conFinto();
+  await iniziaCon();
+  await segna('Bicchiere');
+  await suOggi();
+  await accedi();
+  await visibile('da-scegliere');
+  await clicca('#scelta-carica');
+  await stato('Sincronizzato');
+  await b.esegui(`globalThis.confirm = () => true`);
+  await b.esegui(`localStorage.guasto = 'permission-denied'`);
+  await clicca('#account-cancella');
+  await stato('Non sincronizzato');
+  assert.match(await b.esegui(`document.querySelector('.stato-account').textContent`), /regole di Firestore/);
+  await b.esegui(`delete localStorage.guasto`);
+  await clicca('#account-cancella');
+  await stato('Solo in locale');
+  assert.deepEqual(Object.keys(await online()), ['cancellazione']);
+  assert.equal((await inArchivio('leggiBevute()')).length, 1);
+
+  await clicca('#account-accedi'); // si può ricominciare: il vecchio segno non scollega
+  await visibile('da-scegliere');
+  await clicca('#scelta-carica');
+  await stato('Sincronizzato');
+  await daAltrove(`[{ chiave: 'cancellazione', tipo: 'cancellazione', dato: { modificatoIl: adesso.toISOString() } }]`);
+  await stato('Solo in locale');
+  assert.match(await b.esegui(`document.querySelector('.stato-account').textContent`), /cancellati da un altro dispositivo/);
+  assert.equal((await inArchivio('leggiBevute()')).length, 1);
+  assert.deepEqual(b.errori, []);
+});
+
 test('se l’archivio non si apre lo dice, e Riprova funziona', async () => {
   await iniziaCon();
   await b.esegui(`new Promise((ok) => { const r = indexedDB.open('acqua_reminder_dati'); r.onsuccess = () => {
@@ -689,7 +932,7 @@ test('nessuna schermata esce dai bordi a 360 px', async () => {
     await iniziaCon();
     await segna('Bicchiere');
     await suOggi();
-    for (const pagina of ['oggi', 'aggiungi', 'statistiche', 'nuova', 'giorno-2026-07-10', 'nuova-2026-07-09', 'profilo', 'aiuto']) {
+    for (const pagina of ['oggi', 'aggiungi', 'statistiche', 'nuova', 'giorno-2026-07-10', 'nuova-2026-07-09', 'profilo', 'aiuto', 'account', 'privacy']) {
       await b.esegui(`location.hash = '${pagina}'`);
       await b.aspetta(`location.hash === '#${pagina}'`);
       if (pagina === 'statistiche') {

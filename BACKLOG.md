@@ -6,10 +6,7 @@
 2. ✓ Statistiche (0.2.0), con la barra in basso: Oggi, "+", Statistiche
 3. ✓ Bevute configurabili e bevuta abituale (0.3.0), prima dell'APK
 4. ✓ Statistiche più semplici, giorni passati, Ricomincia da zero (0.4.0), calendario e periodi (0.5.0, 0.5.1)
-5. Login Google, regole Firestore, sincronizzazione (0.6.0), prima sul sito. L'Account si apre dal Profilo. Da valutare: scaricare tutto una volta e poi solo le novità, perché calendario e periodi a scelta usano tutto lo storico. Compresi:
-   - pagina sulla privacy e "Cancella i miei dati online": la useranno anche amici di Davide, che dalla console può vedere i dati
-   - accesso chiuso: solo le email scelte da Davide, controllate dalle regole Firestore e mai scritte nel repo
-   - "Ricomincia da zero" deve cancellare anche dall'account e dagli altri dispositivi: oggi svuota l'archivio senza lasciare segni
+5. ✓ Login Google, sincronizzazione, privacy (0.6.0), prima sul sito. L'Account si apre dal Profilo
 6. APK con Capacitor e notifiche (0.7.0), con lo stesso login: i dati del sito passano così
 7. Uso reale e correzioni, fino alla 1.0.0
 
@@ -32,6 +29,15 @@
 - Il calendario torna indietro senza limiti, anche nei mesi vuoti. Nella barra in basso la pagina scelta ha solo il colore, niente lineetta (27/12/2026)
 - Niente orari diversi nel weekend
 - L'app la usano Davide e gli amici a cui la offre, non è aperta a tutti
+
+## Account e copia online (27/12/2026)
+
+- Decise da Davide: accesso aperto a chiunque abbia un account Google, niente elenco di invitati per ora; per i dati già presenti le tre scelte di Frigo Tracker
+- Scelte mie:
+  - dopo il primo confronto si leggono solo le novità (`salvatoIl`), altrimenti con un anno di dati si supera il limite gratuito di 50.000 letture al giorno
+  - al primo accesso profilo e giornate dell'account prevalgono; dopo vince la modifica più recente
+  - la giornata creata da sola vale come fatta a mezzanotte, così non copre Sport e Caldo scelti altrove
+  - "Ricomincia da zero" lascia un segno (`azzeramento`), "Cancella i dati online" un altro (`cancellazione`) che scollega gli altri dispositivi
 
 ## Notifiche: decise il 27/12/2026, dopo il prototipo
 

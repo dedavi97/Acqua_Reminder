@@ -1,6 +1,16 @@
 // Novità mostrate nell'app, in parole semplici. La più recente per prima.
 export const NOVITA = [
   {
+    versione: '0.6.0',
+    nome: 'Ovunque',
+    data: '27 dicembre 2026',
+    voci: [
+      'Se vuoi, accedi con Google: i dati si copiano online e gli altri tuoi dispositivi si aggiornano da soli.',
+      'Al primo accesso scegli cosa fare delle bevute che sono solo sul dispositivo.',
+      'Una pagina sulla privacy, e un tasto per cancellare i dati online.',
+    ],
+  },
+  {
     versione: '0.5.1',
     nome: 'Anche ieri',
     data: '27 dicembre 2026',

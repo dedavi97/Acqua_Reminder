@@ -117,6 +117,10 @@ export function correggiGiornata(giornata, cambi, adesso) {
   return creaGiornata({ pesoKg: giornata.pesoUsato, sesso: giornata.sessoUsato }, giornata.id, { ...giornata, ...cambi }, adesso);
 }
 
+// Quella creata da sola all'apertura vale come fatta a mezzanotte: così non vince mai
+// su una scelta (Sport, Caldo) fatta quel giorno su un altro dispositivo.
+export const giornataAutomatica = (profilo, giorno) => creaGiornata(profilo, giorno, {}, istanteLocale(giorno, '00:00'));
+
 /* ---------- Profilo e bevute: dai campi scritti ai dati da salvare ---------- */
 
 // Restituisce { profilo, errori }: se c'è almeno un errore, profilo è null.

@@ -13,6 +13,8 @@ Specifica e handover sono in `documenti/`, solo sul PC (il repo è pubblico). Do
 - `js/archivio.js`: UNICO modulo che legge e scrive i dati (IndexedDB `acqua_reminder_dati`)
 - `js/app.js`: schermate. Pagine scelte dall'hash; `#aggiungi` è un pannello (`<dialog>`) sopra Oggi o Statistiche; `#giorno-AAAA-MM-GG` è un giorno aperto dalle Statistiche
 - `js/statistiche.js`: calcoli delle statistiche, solo funzioni pure. `js/pagina-statistiche.js` li disegna (SVG a mano)
+- `js/account.js` decide quando sincronizzare, `js/sincronia.js` confronta i dati (non sa di Firebase), `js/firebase.js` è l'UNICO che parla con Firebase. Librerie in `js/vendor/firebase/`
+- `firestore.rules`: si incolla a mano nella console, non si applica da solo
 - `js/elementi.js`: `crea()` e `creaSvg()`
 - `js/changelog.js`: novità mostrate nell'Aiuto
 - `service-worker.js`: copia offline, elenco `FILE` da aggiornare per ogni file nuovo
@@ -23,7 +25,8 @@ Specifica e handover sono in `documenti/`, solo sul PC (il repo è pubblico). Do
 
 - Bevuta `{ id, creatoIl, modificatoIl, eliminatoIl?, istante, ml, tipo, nome?, origine }`. `tipo` è l'id della misura scelta o `personalizzato`; `nome` è una copia, così cambiare le bevute nel Profilo non tocca il passato. Per mostrarlo: `nomeBevuta()`. Un'eliminata resta come segno, per la futura sincronizzazione; `leggiTutteLeBevute()` la restituisce, le altre letture no
 - Giornata `{ id: "AAAA-MM-GG", modificatoIl, obiettivoMl, sport, caldo, pesoUsato, sessoUsato, esclusa? }`: si crea alla prima apertura del giorno. Il profilo ricalcola solo oggi; un giorno passato cambia solo se lo si corregge a mano, con il peso di allora (`correggiGiornata()`). `esclusa` = "Non contare questo giorno"
-- Profilo: un solo oggetto, tabella `info`, chiave `profilo`. `misure: [{ id, nome, ml }]` sono i tasti del +, `abituale` l'id di quella usata per promemoria e "In pari". `convertiProfilo()` porta alla forma attuale, alla lettura, i profili vecchi (`intervalloBaseMin` fino alla 0.1.2, `mlSorso`/`mlBicchiere`/`mlBottiglia` fino alla 0.2.0), senza alzare il formato. Con il login va applicata anche ai profili che arrivano dall'account
+- Online: `utenti/{uid}/dati/{chiave}` = `{ v, tipo, modificatoIl, salvatoIl, dato }`, tipi `bevute`, `giornate`, `profilo`, `azzeramento`, `cancellazione`. In `info` ci sono `account`, `ultimo-account`, `azzeramento` e un segno `invia-<chiave>` per ogni dato da copiare: ogni scrittura nuova passa da `salva()`, che lo mette
+- Profilo: un solo oggetto, tabella `info`, chiave `profilo`. `misure: [{ id, nome, ml }]` sono i tasti del +, `abituale` l'id di quella usata per promemoria e "In pari". `convertiProfilo()` porta alla forma attuale, alla lettura, i profili vecchi (`intervalloBaseMin` fino alla 0.1.2, `mlSorso`/`mlBicchiere`/`mlBottiglia` fino alla 0.2.0), senza alzare il formato. Vale anche per i profili che arrivano dall'account, perché si leggono sempre con `leggiProfilo()`
 
 ## Regole di lavoro
 
