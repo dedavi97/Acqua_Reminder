@@ -234,7 +234,7 @@ a.pulsante { text-decoration: none; }
   height: calc(var(--menu) + var(--fondo)); padding-bottom: var(--fondo); background: var(--superficie); border-top: 1px solid var(--bordo);
 }
 .menu a { flex: 1; display: grid; place-items: center; font-size: 14px; font-weight: 700; color: var(--testo-tenue); text-decoration: none; }
-.menu a[aria-current] { color: var(--azione); text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
+.menu a[aria-current] { color: var(--azione); }
 .menu .aggiungi {
   flex: none; width: 66px; height: 66px; margin-top: -26px; border-radius: 50%; color: var(--su-azione);
   background: linear-gradient(155deg, var(--azione), var(--azione-scura)); box-shadow: 0 8px 24px #0007;

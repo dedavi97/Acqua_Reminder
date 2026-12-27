@@ -33,7 +33,7 @@ Specifica e handover sono in `documenti/`, solo sul PC (il repo è pubblico). Do
 - **Push solo dopo conferma esplicita di Davide**, che prima prova con `run.bat`. Mai `git add -A`
 - Repo pubblico: dati di prova inventati, email noreply di GitHub (già impostata; dopo un nuovo clone va reimpostata)
 - Davide non è uno sviluppatore: parole semplici ed esempi
-- Colori solo come variabili CSS, mai lo stato affidato al solo colore, pulsanti di almeno 44 px, campi a 16 px
+- Colori solo come variabili CSS, mai lo stato affidato al solo colore (tranne la pagina scelta nella barra in basso, voluto da Davide), pulsanti di almeno 44 px, campi a 16 px
 - Testi dell'utente con `textContent`, mai `innerHTML`
 
 ## Ambiente

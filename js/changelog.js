@@ -1,6 +1,12 @@
 // Novità mostrate nell'app, in parole semplici. La più recente per prima.
 export const NOVITA = [
   {
+    versione: '0.5.1',
+    nome: 'Anche ieri',
+    data: '27 dicembre 2026',
+    voci: ['Nel calendario puoi tornare anche ai mesi vuoti, per aggiungere una bevuta dimenticata.'],
+  },
+  {
     versione: '0.5.0',
     nome: 'Il calendario',
     data: '27 dicembre 2026',

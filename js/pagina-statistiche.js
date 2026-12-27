@@ -60,7 +60,7 @@ function aggiorna(contenitore) {
     ...(s.periodo.length ? [s.periodo.length > GIORNI_NEL_GRAFICO
       ? sezione('Media al giorno in ogni mese, in litri', graficoMesi(s.periodo))
       : sezione('Quanto hai bevuto', graficoGiorni(s.periodo, oggi))] : []),
-    calendario(s.giorni, primo.slice(0, 7), oggi),
+    calendario(s.giorni, oggi),
     sezioneAbitudini(s),
   );
 }
@@ -147,10 +147,10 @@ function graficoMesi(periodo) {
 }
 
 // Un mese alla volta, con le frecce o scorrendo col dito. Ogni giorno si riempie come un bicchiere.
-function calendario(giorni, primoMese, oggi) {
+// Indietro si va sempre, anche nei mesi vuoti: si può aggiungere una bevuta dimenticata.
+function calendario(giorni, oggi) {
   const questoMese = oggi.slice(0, 7);
   if (!meseAperto || meseAperto > questoMese) meseAperto = questoMese;
-  if (meseAperto < primoMese) meseAperto = primoMese;
   const titolo = crea('h2');
   titolo.setAttribute('aria-live', 'polite');
   const griglia = crea('div', 'mese');
@@ -166,7 +166,6 @@ function calendario(giorni, primoMese, oggi) {
   const disegna = () => {
     const [a, m] = meseAperto.split('-').map(Number);
     titolo.textContent = `${maiuscola(MESI[m - 1])} ${a}`;
-    prima.disabled = meseAperto <= primoMese;
     dopo.disabled = meseAperto >= questoMese;
     const quantiGiorni = new Date(a, m, 0).getDate();
     const vuoti = giornoSettimana(`${meseAperto}-01`);
@@ -179,7 +178,7 @@ function calendario(giorni, primoMese, oggi) {
   const cambia = (quanti) => {
     const [a, m] = meseAperto.split('-').map(Number);
     const nuovo = dataLocale(new Date(a, m - 1 + quanti, 1)).slice(0, 7);
-    if (nuovo < primoMese || nuovo > questoMese) return;
+    if (nuovo > questoMese) return;
     meseAperto = nuovo;
     disegna();
   };

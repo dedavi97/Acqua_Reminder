@@ -467,6 +467,26 @@ test('statistiche tra due date scelte, con gli errori spiegati', async () => {
   assert.deepEqual(b.errori, []);
 });
 
+test('il primo del mese, appena iniziato, si può segnare la bevuta di ieri', async () => {
+  await sonoLe('2026-07-01T16:00:00+02:00');
+  await iniziaCon();
+  await clicca('#menu a', 'Statistiche');
+  await b.aspetta(`!!document.querySelector('.mese-testa')`);
+  await clicca('[aria-label="Mese prima"]');
+  await apriGiorno('2026-06-30', 0);
+  await clicca('#giorno-aggiungi');
+  await visibile('bevuta');
+  await clicca('#ml-usati button', 'Bicchiere');
+  await scrivi('ora', '20:00');
+  await clicca('#bevuta [type=submit]');
+  await visibile('giorno');
+  await b.aspetta(`document.getElementById('giorno-totale').textContent === '250 ml'`);
+  await b.esegui('history.back()');
+  await visibile('statistiche');
+  await b.aspetta(`${casella('2026-06-30')} === 'Martedì 30 giugno: 250 ml su 2.400 ml'`);
+  assert.deepEqual(b.errori, []);
+});
+
 test('il calendario cambia mese con le frecce e col dito, e lo ritrovi tornando', async () => {
   await iniziaCon();
   await riempiGiorni(40); // dal 31 maggio
@@ -483,8 +503,9 @@ test('il calendario cambia mese con le frecce e col dito, e lo ritrovi tornando'
   assert.equal(await mese(), 'Giugno 2026');
   await dito(90);
   assert.equal(await mese(), 'Maggio 2026');
-  await dito(90); // prima dei dati non si va
-  assert.equal(await mese(), 'Maggio 2026');
+  await dito(90); // anche i mesi vuoti
+  assert.equal(await mese(), 'Aprile 2026');
+  await dito(-90);
   await dito(-90);
   assert.equal(await mese(), 'Giugno 2026');
   await apriGiorno('2026-06-15', 2);

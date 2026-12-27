@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.1 "Anche ieri" (2026-12-27)
+
+- Il calendario torna indietro anche nei mesi senza dati
+- Barra in basso: la pagina scelta si riconosce dal colore, senza sottolineatura
+
 ## 0.5.0 "Il calendario" (2026-12-27)
 
 - Calendario mensile al posto della lista dei giorni, con frecce e scorrimento col dito
