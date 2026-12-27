@@ -1,6 +1,6 @@
 # Stato del progetto
 
-Versione **0.8.0**, 27 dicembre 2026. Tappa 7 di 7, in prova e non ancora pubblicata. Quando le notifiche vanno bene diventa la 1.0.0.
+Versione **0.8.0**, 27 dicembre 2026. Tappa 7 di 7, pubblicata in prova. Quando le notifiche vanno bene diventa la 1.0.0.
 
 ## Funziona
 

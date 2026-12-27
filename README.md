@@ -11,6 +11,7 @@ L'obiettivo è un calcolo approssimativo per persone in salute, non un consiglio
 
 - **Sul PC:** doppio clic su `run.bat` (serve Python).
 - **Sul telefono:** https://dedavi97.github.io/Acqua_Reminder/ con Chrome, poi menu → "Aggiungi a schermata Home" o "Installa app".
+- **App Android, con le notifiche (in prova):** il file APK nelle [Release](https://github.com/dedavi97/Acqua_Reminder/releases).
 
 Senza account, l'anteprima sul PC e il telefono hanno archivi separati.
 
