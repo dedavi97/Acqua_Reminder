@@ -722,6 +722,24 @@ test('account: carica nel mio account, poi un altro dispositivo ritrova tutto', 
   assert.deepEqual(b.errori, []);
 });
 
+test('account: in alto la foto, o l’iniziale se manca o non si carica', async () => {
+  await conFinto();
+  await iniziaCon();
+  const cerchio = `document.getElementById('apri-profilo')`;
+  assert.ok(await b.esegui(`!!${cerchio}.querySelector('svg')`));
+  await b.esegui(`localStorage.foto = '${URL_APP}icons/icon-192.png'`);
+  await accedi();
+  await stato('Sincronizzato');
+  await b.aspetta(`${cerchio}.querySelector('img')?.naturalWidth > 0`);
+  await clicca('#account-esci');
+  await stato('Solo in locale');
+  assert.ok(await b.esegui(`!!${cerchio}.querySelector('svg')`));
+  await b.esegui(`localStorage.foto = '${URL_APP}non-esiste.png'`);
+  await clicca('#account-accedi');
+  await b.aspetta(`${cerchio}.textContent === 'P'`);
+  assert.deepEqual(b.errori, []);
+});
+
 test('account: il profilo e lo Sport già online non si perdono provando l’app altrove', async () => {
   await conFinto();
   await iniziaCon({ peso: '80' });

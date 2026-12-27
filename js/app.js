@@ -214,8 +214,26 @@ const quando = (istante) => {
   return `${dataLocale(d) === dataLocale(new Date()) ? 'oggi' : nomeGiorno(dataLocale(d)).toLowerCase()} alle ${oraLocale(d)}`;
 };
 
+// In alto, al posto dell'omino: la foto dell'account, o l'iniziale se non si può caricare.
+const OMINO = [...$('apri-profilo').childNodes];
+function disegnaFoto(account) {
+  const cerchio = $('apri-profilo');
+  cerchio.classList.toggle('iniziale', !!account);
+  if (!account) { cerchio.replaceChildren(...OMINO); return; }
+  const iniziale = (account.nome || account.email || '?').charAt(0).toUpperCase();
+  if (!account.foto || !navigator.onLine) { cerchio.textContent = iniziale; return; }
+  if (cerchio.querySelector('img')?.src === account.foto) return;
+  const foto = crea('img');
+  foto.alt = '';
+  foto.referrerPolicy = 'no-referrer'; // senza, Google a volte la rifiuta
+  foto.onerror = () => { if (foto.isConnected) cerchio.textContent = iniziale; };
+  foto.src = account.foto;
+  cerchio.replaceChildren(foto);
+}
+
 function disegnaAccount() {
   const { account, fase, daConfermare, messaggio } = statoAccount();
+  disegnaFoto(account);
   $('stato-breve').textContent = !account ? 'Solo in locale'
     : { fermo: 'Sincronizzato', 'in-corso': 'Sincronizzo…', 'da-confermare': 'Da scegliere', offline: 'Offline', errore: 'Non sincronizzato' }[fase];
   const stato = fase === 'errore' ? messaggio

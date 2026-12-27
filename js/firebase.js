@@ -32,7 +32,7 @@ export function prepara() {
   return caricamento;
 }
 
-const essenziale = (utente) => (utente ? { uid: utente.uid, email: utente.email } : null);
+const essenziale = (utente) => (utente ? { uid: utente.uid, email: utente.email, nome: utente.displayName, foto: utente.photoURL } : null);
 
 export async function utenteAttuale() {
   const { accesso } = await prepara();

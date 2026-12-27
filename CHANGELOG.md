@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1 "Ci sei tu" (2026-12-27)
+
+- Foto dell'account nell'intestazione, con l'iniziale se non si carica
+
 ## 0.6.0 "Ovunque" (2026-12-27)
 
 - Account Google facoltativo e copia online su Firebase, con aggiornamento in tempo reale tra dispositivi

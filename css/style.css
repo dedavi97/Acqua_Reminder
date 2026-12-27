@@ -177,6 +177,8 @@ a.pulsante { text-decoration: none; }
 .suggerimento[aria-pressed="true"] { background: var(--azione-velo); border-style: solid; border-color: var(--azione); }
 
 /* Account */
+.tondo.iniziale { font: 700 19px/1 var(--titoli); color: var(--azione); }
+.tondo img { width: 100%; height: 100%; object-fit: cover; }
 a { color: var(--azione); }
 a.riga-scelta { margin: 0 0 16px; text-decoration: none; }
 .freccia { color: var(--testo-tenue); font-size: 24px; line-height: 1; }

@@ -1,6 +1,12 @@
 // Novità mostrate nell'app, in parole semplici. La più recente per prima.
 export const NOVITA = [
   {
+    versione: '0.6.1',
+    nome: 'Ci sei tu',
+    data: '27 dicembre 2026',
+    voci: ['Dopo l’accesso, in alto c’è la foto del tuo account.'],
+  },
+  {
     versione: '0.6.0',
     nome: 'Ovunque',
     data: '27 dicembre 2026',

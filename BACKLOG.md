@@ -6,7 +6,7 @@
 2. ✓ Statistiche (0.2.0), con la barra in basso: Oggi, "+", Statistiche
 3. ✓ Bevute configurabili e bevuta abituale (0.3.0), prima dell'APK
 4. ✓ Statistiche più semplici, giorni passati, Ricomincia da zero (0.4.0), calendario e periodi (0.5.0, 0.5.1)
-5. ✓ Login Google, sincronizzazione, privacy (0.6.0), prima sul sito. L'Account si apre dal Profilo
+5. ✓ Login Google, sincronizzazione, privacy (0.6.0, 0.6.1), prima sul sito. L'Account si apre dal Profilo
 6. APK con Capacitor e notifiche (0.7.0), con lo stesso login: i dati del sito passano così
 7. Uso reale e correzioni, fino alla 1.0.0
 

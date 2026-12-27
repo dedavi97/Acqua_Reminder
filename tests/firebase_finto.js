@@ -14,7 +14,7 @@ const togli = (via) => { localStorage.online = JSON.stringify(Object.fromEntries
 export const prepara = async () => {};
 export const utenteAttuale = async () => JSON.parse(localStorage.utente ?? 'null');
 export async function accedi() {
-  localStorage.utente = JSON.stringify({ uid: localStorage.chi ?? 'u1', email: 'prova@example.com' });
+  localStorage.utente = JSON.stringify({ uid: localStorage.chi ?? 'u1', email: 'prova@example.com', nome: 'Prova', foto: localStorage.foto ?? null });
   return utenteAttuale();
 }
 export async function esci() { delete localStorage.utente; }

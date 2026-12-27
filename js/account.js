@@ -10,7 +10,7 @@ import * as firebase from './firebase.js';
 const ATTESA_MASSIMA = 30000;
 const RICOLLEGA_DOPO = 60000; // Android addormenta i collegamenti delle app in secondo piano
 
-let account = null; // { uid, email, collegato, prevale, soloQui: [chiavi], finoA, ultimaIl }
+let account = null; // { uid, email, nome, foto, collegato, prevale, soloQui: [chiavi], finoA, ultimaIl }
 let fase = 'fermo'; // fermo | in-corso | da-confermare | offline | errore
 let daConfermare = []; // voci che l'account non ha, al primo collegamento
 let messaggio = '';
@@ -64,8 +64,8 @@ export const preparaAccesso = () => firebase.prepara().catch(console.error);
 
 export async function accedi() {
   try {
-    const { uid, email } = await firebase.accedi();
-    account = { uid, email, collegato: false, prevale: await leggiUltimoAccount() !== uid, soloQui: [], finoA: null, ultimaIl: null };
+    const utente = await firebase.accedi();
+    account = { ...utente, collegato: false, prevale: await leggiUltimoAccount() !== utente.uid, soloQui: [], finoA: null, ultimaIl: null };
     await scriviAccount(account);
   } catch (e) {
     if (['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) return;
@@ -147,6 +147,7 @@ function scollega() {
 async function apriArchivio({ uid, finoA }) {
   const utente = await firebase.utenteAttuale();
   if (utente?.uid !== uid) throw Object.assign(new Error('Accesso scaduto'), { code: 'accesso-scaduto' });
+  account = { ...account, ...utente }; // nome e foto possono essere cambiati
   return firebase.collegaArchivio(uid, {
     finoA,
     cambia: () => sincronizza({ inSilenzio: true }),
