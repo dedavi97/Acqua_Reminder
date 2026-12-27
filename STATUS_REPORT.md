@@ -1,6 +1,6 @@
 # Stato del progetto
 
-Versione **0.6.1**, 27 dicembre 2026. Tappa 5 di 7, non ancora pubblicata.
+Versione **0.6.1**, 27 dicembre 2026. Tappa 5 di 7.
 
 ## Funziona
 
@@ -15,7 +15,7 @@ Versione **0.6.1**, 27 dicembre 2026. Tappa 5 di 7, non ancora pubblicata.
 
 ## Da fare
 
-- Prova a mano della 0.6.1 con l'account vero e due dispositivi, poi pubblicazione
+- Prova a mano della sincronizzazione tra telefono e PC
 - APK con le notifiche (prototipo già provato): vedi `BACKLOG.md`
 
 ## Limiti attuali
