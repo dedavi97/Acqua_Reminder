@@ -2,8 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  PROFILO_PREDEFINITO, bevutaDaModulo, calcolaObiettivo, calcolaRitmo, convertiProfilo, creaGiornata, creaProfilo, dataLocale, istanteLocale,
-  leggiIntero, leggiPeso, limitiGiorno, mlGiaUsati, nuovaBevuta, numero, oraLocale, prossimoPromemoria, rimanda, ripristinata, segnaEliminata,
+  CATALOGO, PROFILO_PREDEFINITO, bevutaDaModulo, calcolaObiettivo, calcolaRitmo, convertiProfilo, creaGiornata, creaProfilo, dataLocale, istanteLocale,
+  leggiIntero, leggiPeso, limitiGiorno, mlGiaUsati, nomeBevuta, nuovaBevuta, numero, oraLocale, prossimoPromemoria, rimanda, ripristinata, segnaEliminata,
 } from '../js/modello.js';
 
 process.env.TZ = 'Europe/Rome'; // gli orari qui sotto sono italiani, su qualunque PC
@@ -108,7 +108,8 @@ test('numeri scritti a mano', () => {
 });
 
 const scritto = {
-  pesoKg: '80', sesso: 'M', inizioGiornata: '08:00', fineGiornata: '22:00', mlSorso: '50', mlBicchiere: '250', mlBottiglia: '500', pausaMassimaMin: '150',
+  pesoKg: '80', sesso: 'M', inizioGiornata: '08:00', fineGiornata: '22:00', pausaMassimaMin: '150',
+  misure: [{ id: 'bottiglia', nome: ' Bottiglia ', ml: '500' }, { id: 'sorso', nome: 'Sorso', ml: '50' }, { id: 'bicchiere', nome: 'Bicchiere', ml: '250' }], abituale: 'bicchiere',
 };
 test('profilo: valori giusti e limiti', () => {
   const { profilo: p, errori } = creaProfilo(scritto, alle('09:00'));
@@ -116,13 +117,43 @@ test('profilo: valori giusti e limiti', () => {
   assert.deepEqual(p, { ...profilo, modificatoIl: alle('09:00').toISOString() });
   for (const [campo, valore, atteso] of [
     ['pesoKg', '29', 'pesoKg'], ['pesoKg', '251', 'pesoKg'], ['pesoKg', '', 'pesoKg'], ['sesso', null, 'sesso'], ['fineGiornata', '08:00', 'orari'],
-    ['fineGiornata', '01:00', 'orari'], ['inizioGiornata', '', 'orari'], ['mlSorso', '0', 'mlSorso'], ['mlBottiglia', '2001', 'mlBottiglia'],
+    ['fineGiornata', '01:00', 'orari'], ['inizioGiornata', '', 'orari'], ['misure', [], 'misure'], ['abituale', 'borraccia', 'misure'],
+    ...[['', '250'], ['Tazza', '0'], ['Tazza', '2001'], ['Tazza', ''], ['x'.repeat(25), '250']].map(([nome, ml]) => ['misure', [{ id: 'bicchiere', nome, ml }], 'misure']),
+    ['misure', [{ id: 'bicchiere', nome: 'Tazza', ml: '250' }, { id: 'b', nome: 'tazza ', ml: '300' }], 'misure'],
+    ['misure', Array.from({ length: 9 }, (_, i) => ({ id: i ? `n${i}` : 'bicchiere', nome: `N${i}`, ml: '100' })), 'misure'],
     ['pausaMassimaMin', '29', 'pausaMassimaMin'], ['pausaMassimaMin', '361', 'pausaMassimaMin'],
   ]) {
     const r = creaProfilo({ ...scritto, [campo]: valore });
     assert.equal(r.profilo, null);
     assert.deepEqual(r.errori.map((e) => e.campo), [atteso], `${campo} ${valore}`);
   }
+});
+
+test('bevuta abituale: cambia i promemoria e il margine di "In pari"', () => {
+  const con = (ml) => ({ misure: [{ id: 'x', nome: 'X', ml }], abituale: 'x' });
+  assert.deepEqual(promemoria(1000, '16:00', '16:00', con(700)), ['programmato', '18:30']); // 2 bevute in 6 ore, ma la pausa massima è 150 minuti
+  assert.deepEqual(promemoria(1000, '16:00', '16:00', con(350)), ['programmato', '17:30']); // 4 bevute
+  assert.deepEqual(promemoria(1000, '16:00', '16:00', con(50)), ['programmato', '16:30']);
+  const ritmo = (bevutoMl, ml) => calcolaRitmo({ profilo: { ...profilo, ...con(ml) }, obiettivoMl: 2400, bevutoMl, adesso: alle('15:00') }).testo;
+  assert.deepEqual([ritmo(1250, 50), ritmo(1260, 50)], ['In pari', 'Avanti di 60 ml']); // mai meno di 50
+  assert.deepEqual([ritmo(1450, 1000), ritmo(1460, 1000)], ['In pari', 'Avanti di 260 ml']); // mai più di 250
+});
+
+test('catalogo: valori validi, e il nome di ogni bevuta resta quello di allora', () => {
+  const { profilo: p, errori } = creaProfilo({ ...scritto, misure: CATALOGO.map((c) => ({ ...c, ml: String(c.ml) })) });
+  assert.deepEqual(errori, []);
+  assert.deepEqual(p.misure, CATALOGO); // già in ordine di quantità
+  assert.equal(nomeBevuta({ tipo: 'borraccia', nome: 'Termos' }), 'Termos');
+  assert.equal(nomeBevuta({ tipo: 'bicchiere' }), 'Bicchiere'); // segnata prima della 0.3.0
+  assert.equal(nomeBevuta({ tipo: 'personalizzato' }), 'Personalizzato');
+  assert.equal(nomeBevuta({ tipo: 'sconosciuto' }), 'Bevuta');
+});
+
+test('profilo della 0.2.0: le tre misure restano, con i ml di prima', () => {
+  const { misure, abituale, ...resto } = profilo;
+  const nuovo = convertiProfilo({ ...resto, mlSorso: 40, mlBicchiere: 200, mlBottiglia: 600 });
+  assert.deepEqual(nuovo, { ...resto, misure: [{ id: 'sorso', nome: 'Sorso', ml: 40 }, { id: 'bicchiere', nome: 'Bicchiere', ml: 200 }, { id: 'bottiglia', nome: 'Bottiglia', ml: 600 }], abituale: 'bicchiere' });
+  assert.equal(convertiProfilo(nuovo), nuovo);
 });
 
 test('profilo della 0.1.2: la pausa massima è il doppio del vecchio intervallo', () => {

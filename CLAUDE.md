@@ -16,13 +16,14 @@ Specifica e handover sono in `documenti/`, solo sul PC (il repo è pubblico). Do
 - `js/elementi.js`: `crea()` e `creaSvg()`
 - `js/changelog.js`: novità mostrate nell'Aiuto
 - `service-worker.js`: copia offline, elenco `FILE` da aggiornare per ogni file nuovo
+- `prototipo/`: prova delle notifiche Android, solo sul PC (escluso in `.git/info/exclude`)
 - `strumenti/`: anteprima, guida del browser per i test, icone. Non fa parte dell'app
 
 ## Dati (formato 1)
 
-- Bevuta `{ id, creatoIl, modificatoIl, eliminatoIl?, istante, ml, tipo, origine }`. Un'eliminata resta come segno, per la futura sincronizzazione; `leggiTutteLeBevute()` la restituisce, le altre letture no
+- Bevuta `{ id, creatoIl, modificatoIl, eliminatoIl?, istante, ml, tipo, nome?, origine }`. `tipo` è l'id della misura scelta o `personalizzato`; `nome` è una copia, così cambiare le bevute nel Profilo non tocca il passato. Per mostrarlo: `nomeBevuta()`. Un'eliminata resta come segno, per la futura sincronizzazione; `leggiTutteLeBevute()` la restituisce, le altre letture no
 - Giornata `{ id: "AAAA-MM-GG", modificatoIl, obiettivoMl, sport, caldo, pesoUsato, sessoUsato }`: si crea alla prima apertura del giorno e si ricalcola solo per oggi
-- Profilo: un solo oggetto, tabella `info`, chiave `profilo`. `convertiProfilo()` trasforma alla lettura il vecchio `intervalloBaseMin` (fino alla 0.1.2) in `pausaMassimaMin`, senza alzare il formato. Con il login va applicata anche ai profili che arrivano dall'account
+- Profilo: un solo oggetto, tabella `info`, chiave `profilo`. `misure: [{ id, nome, ml }]` sono i tasti del +, `abituale` l'id di quella usata per promemoria e "In pari". `convertiProfilo()` porta alla forma attuale, alla lettura, i profili vecchi (`intervalloBaseMin` fino alla 0.1.2, `mlSorso`/`mlBicchiere`/`mlBottiglia` fino alla 0.2.0), senza alzare il formato. Con il login va applicata anche ai profili che arrivano dall'account
 
 ## Regole di lavoro
 

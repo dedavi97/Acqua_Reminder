@@ -1,6 +1,16 @@
 // Novità mostrate nell'app, in parole semplici. La più recente per prima.
 export const NOVITA = [
   {
+    versione: '0.3.0',
+    nome: 'A modo tuo',
+    data: '27 dicembre 2026',
+    voci: [
+      'Nel Profilo scegli le tue bevute da un catalogo, ne cambi nome e quantità o le crei da zero.',
+      'Con la stella indichi la bevuta abituale: i promemoria si calcolano su quella.',
+      'C’è anche Pasto, da toccare una volta sola dopo mangiato.',
+    ],
+  },
+  {
     versione: '0.2.0',
     nome: 'Tirare le somme',
     data: '26 dicembre 2026',

@@ -205,6 +205,7 @@ input {
   background: var(--superficie); border: 1px solid var(--bordo); border-bottom: 0; border-radius: 22px 22px 0 0;
 }
 .pannello[open] { animation: sale .2s ease; }
+.pannello { max-height: 92dvh; overflow-y: auto; }
 .pannello::backdrop { background: #000a; }
 @media (prefers-reduced-motion: reduce) { .pannello[open] { animation: none; } }
 .pannello-testa { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
@@ -215,6 +216,16 @@ input {
 }
 .misura small { display: block; margin-top: 2px; font: 400 15px var(--corpo); }
 .misura:active { transform: scale(.98); }
+
+/* Le tue bevute, nel Profilo */
+.mie-misure { list-style: none; margin: 10px 0 0; padding: 0; }
+.mia-misura { display: flex; gap: 6px; margin-bottom: 8px; }
+.mia-misura input { padding: 12px 10px; }
+.mia-misura .mia-nome { flex: 1; }
+.mia-misura .mia-ml { flex: none; width: 66px; text-align: right; }
+.mia-tasto { flex: none; width: 44px; min-height: 50px; padding: 0; border: 0; background: none; color: var(--testo-tenue); font-size: 24px; cursor: pointer; }
+.mia-tasto[aria-pressed="true"] { color: var(--azione); }
+.mia-tasto:disabled, .suggerimento:disabled { opacity: .35; cursor: default; }
 
 /* Scelte del modulo */
 .scelte { display: flex; gap: 8px; }

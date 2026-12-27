@@ -4,22 +4,35 @@
 export const TIPO_DATI = 'acqua_reminder';
 export const VERSIONE_DATI = 1;
 
-export const TIPI = [
-  { id: 'sorso', nome: 'Sorso', misura: 'mlSorso' },
-  { id: 'bicchiere', nome: 'Bicchiere', misura: 'mlBicchiere' },
-  { id: 'bottiglia', nome: 'Bottiglia', misura: 'mlBottiglia' },
-  { id: 'personalizzato', nome: 'Personalizzato', misura: null },
+// Bevute pronte tra cui scegliere. Nome e ml si possono cambiare, e se ne creano di nuove.
+export const CATALOGO = [
+  { id: 'sorso', nome: 'Sorso', ml: 50 },
+  { id: 'sorso-doppio', nome: 'Sorso doppio', ml: 100 },
+  { id: 'mezzo-bicchiere', nome: 'Mezzo bicchiere', ml: 125 },
+  { id: 'bicchiere', nome: 'Bicchiere', ml: 250 },
+  { id: 'pasto', nome: 'Pasto', ml: 400 },
+  { id: 'bottiglia', nome: 'Bottiglia', ml: 500 },
+  { id: 'borraccia', nome: 'Borraccia', ml: 750 },
+  { id: 'bottiglia-grande', nome: 'Bottiglia grande', ml: 1000 },
 ];
-export const tipoDaId = (id) => TIPI.find((t) => t.id === id) ?? null;
+export const MASSIMO_MISURE = 8;
+const LUNGHEZZA_NOME = 24;
+const daCatalogo = (id) => ({ ...CATALOGO.find((c) => c.id === id) });
+
+// Le bevute portano con sé il nome che avevano. Quelle fino alla 0.2.0 no: si ricava dal tipo.
+export const nomeBevuta = (b) => b.nome
+  ?? (b.tipo === 'personalizzato' ? 'Personalizzato' : CATALOGO.find((c) => c.id === b.tipo)?.nome ?? 'Bevuta');
+
+export const ordinaMisure = (misure) => [...misure].sort((a, b) => a.ml - b.ml);
+export const misuraAbituale = (profilo) => profilo.misure.find((m) => m.id === profilo.abituale) ?? profilo.misure[0];
 
 export const PROFILO_PREDEFINITO = {
   pesoKg: null,
   sesso: null,
   inizioGiornata: '08:00',
   fineGiornata: '22:00',
-  mlSorso: 50,
-  mlBicchiere: 250,
-  mlBottiglia: 500,
+  misure: ['sorso', 'bicchiere', 'bottiglia'].map(daCatalogo),
+  abituale: 'bicchiere', // quella con cui si contano le bevute che mancano
   pausaMassimaMin: 150,
   promemoriaAttivi: true,
 };
@@ -71,6 +84,7 @@ export function leggiPeso(testo) {
   return /^\d{1,3}(\.\d)?$/.test(pulito) ? Number(pulito) : NaN;
 }
 
+const pulisciNome = (testo) => String(testo ?? '').trim().replace(/\s+/g, ' ');
 const tra = (n, minimo, massimo) => n >= minimo && n <= massimo; // con NaN è false
 
 /* ---------- Obiettivo ---------- */
@@ -109,12 +123,14 @@ export function creaProfilo(bozza, adesso = new Date()) {
   if (!oraValida(bozza.inizioGiornata) || !oraValida(bozza.fineGiornata)) errore('orari', 'Controlla gli orari.');
   else if (bozza.fineGiornata <= bozza.inizioGiornata) errore('orari', 'La fine deve essere dopo l’inizio, nello stesso giorno.');
 
-  const misure = {};
-  for (const { misura } of TIPI) {
-    if (!misura) continue;
-    misure[misura] = leggiIntero(bozza[misura]);
-    if (!tra(misure[misura], 1, 2000)) errore(misura, 'Da 1 a 2.000 ml.');
-  }
+  const misure = ordinaMisure((bozza.misure ?? []).map((m) => ({ id: m.id, nome: pulisciNome(m.nome), ml: leggiIntero(m.ml) })));
+  const nomi = misure.map((m) => m.nome.toLowerCase());
+  if (!misure.length || misure.length > MASSIMO_MISURE) errore('misure', `Scegli da 1 a ${MASSIMO_MISURE} bevute.`);
+  else if (misure.some((m) => !m.nome)) errore('misure', 'C’è una bevuta senza nome.');
+  else if (misure.some((m) => m.nome.length > LUNGHEZZA_NOME)) errore('misure', `I nomi possono avere al massimo ${LUNGHEZZA_NOME} lettere.`);
+  else if (misure.some((m) => !tra(m.ml, 1, 2000))) errore('misure', `${misure.find((m) => !tra(m.ml, 1, 2000)).nome}: scrivi da 1 a 2.000 ml.`);
+  else if (new Set(nomi).size !== nomi.length) errore('misure', 'Due bevute hanno lo stesso nome.');
+  else if (!misure.some((m) => m.id === bozza.abituale)) errore('misure', 'Tocca la stella sulla tua bevuta abituale.');
   const pausaMassimaMin = leggiIntero(bozza.pausaMassimaMin);
   if (!tra(pausaMassimaMin, 30, 360)) errore('pausaMassimaMin', 'Da 30 a 360 minuti.');
 
@@ -127,24 +143,32 @@ export function creaProfilo(bozza, adesso = new Date()) {
       sesso: bozza.sesso,
       inizioGiornata: bozza.inizioGiornata,
       fineGiornata: bozza.fineGiornata,
-      ...misure,
+      misure,
+      abituale: bozza.abituale,
       pausaMassimaMin,
       promemoriaAttivi: bozza.promemoriaAttivi ?? true,
     },
   };
 }
 
-// Fino alla 0.1.2 c'era intervalloBaseMin e la pausa massima era il suo doppio.
+// Porta alla forma attuale i profili salvati dalle versioni prima.
+// - Fino alla 0.1.2 c'era intervalloBaseMin e la pausa massima era il suo doppio.
+// - Fino alla 0.2.0 le bevute erano tre, fisse, e i conti si facevano con il bicchiere.
 // Un profilo già a posto torna identico. modificatoIl non cambia: non è una scelta di chi usa l'app.
 export function convertiProfilo(profilo) {
-  if (!profilo || !('intervalloBaseMin' in profilo)) return profilo;
-  const { intervalloBaseMin, ...resto } = profilo;
-  return { ...resto, pausaMassimaMin: resto.pausaMassimaMin ?? intervalloBaseMin * 2 };
+  if (!profilo || !['intervalloBaseMin', 'mlBicchiere'].some((c) => c in profilo)) return profilo;
+  const { intervalloBaseMin, mlSorso, mlBicchiere, mlBottiglia, ...resto } = profilo;
+  resto.pausaMassimaMin ??= intervalloBaseMin * 2;
+  if (!resto.misure) {
+    resto.misure = ordinaMisure([['sorso', mlSorso], ['bicchiere', mlBicchiere], ['bottiglia', mlBottiglia]].map(([id, ml]) => ({ ...daCatalogo(id), ml })));
+    resto.abituale = 'bicchiere';
+  }
+  return resto;
 }
 
-export function nuovaBevuta({ ml, tipo, istante, origine = 'app' }, { id, adesso }) {
+export function nuovaBevuta({ ml, tipo, nome, istante, origine = 'app' }, { id, adesso }) {
   const momento = adesso.toISOString();
-  return { id, creatoIl: momento, modificatoIl: momento, istante: (istante ?? adesso).toISOString(), ml, tipo, origine };
+  return { id, creatoIl: momento, modificatoIl: momento, istante: (istante ?? adesso).toISOString(), ml, tipo, ...(nome && { nome }), origine };
 }
 
 // Dal modulo (ml e ora scritti) a una bevuta nuova, di oggi, o corretta, che resta nel suo giorno.
@@ -192,7 +216,8 @@ function finestra(profilo, adesso) {
 }
 
 // fase: "prima", "durante" o "dopo" la finestra della giornata.
-// Entro mezzo bicchiere di differenza si è "In pari".
+// Entro mezza bevuta abituale di differenza si è "In pari", ma sempre tra 50 e 250 ml:
+// con un sorso il margine sparirebbe, con una bottiglia grande sarebbe enorme.
 export function calcolaRitmo({ profilo, obiettivoMl, bevutoMl, adesso }) {
   const { inizio, fine } = finestra(profilo, adesso);
   if (adesso < inizio) return { fase: 'prima', attesoMl: 0, scartoMl: bevutoMl, testo: `La giornata inizia alle ${profilo.inizioGiornata}` };
@@ -208,7 +233,7 @@ export function calcolaRitmo({ profilo, obiettivoMl, bevutoMl, adesso }) {
   const attesoMl = Math.round((obiettivoMl * (adesso - inizio)) / (fine - inizio));
   const scartoMl = bevutoMl - attesoMl;
   const tondo = Math.round(Math.abs(scartoMl) / 10) * 10; // "Indietro di 370 ml", non 371
-  const testo = Math.abs(scartoMl) <= profilo.mlBicchiere / 2 ? 'In pari'
+  const testo = Math.abs(scartoMl) <= Math.min(250, Math.max(50, misuraAbituale(profilo).ml / 2)) ? 'In pari'
     : `${scartoMl > 0 ? 'Avanti' : 'Indietro'} di ${testoMl(tondo)}`;
   return { fase: 'durante', attesoMl, scartoMl, testo };
 }
@@ -226,7 +251,7 @@ export function prossimoPromemoria({ profilo, obiettivoMl, bevutoMl, ultimaIl = 
   let quando = inizio;
   if (ultimaIl) {
     const ultima = new Date(ultimaIl);
-    const tappe = Math.ceil(rimanente / profilo.mlBicchiere);
+    const tappe = Math.ceil(rimanente / misuraAbituale(profilo).ml);
     const minuti = (fine - Math.max(ultima, inizio)) / MINUTO / tappe;
     const intervallo = Math.max(INTERVALLO_MINIMO, Math.min(minuti, profilo.pausaMassimaMin));
     quando = new Date(Math.max(inizio, ultima.getTime() + Math.round(intervallo) * MINUTO));

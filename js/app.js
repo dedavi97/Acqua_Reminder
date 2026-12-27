@@ -1,7 +1,7 @@
 // Schermate e tocchi. I dati passano sempre da archivio.js, le regole da modello.js.
 import {
-  PROFILO_PREDEFINITO, TIPI, tipoDaId, bevutaDaModulo, calcolaObiettivo, calcolaRitmo, creaGiornata, creaProfilo,
-  dataLocale, leggiPeso, mlGiaUsati, numero, nuovaBevuta, oraLocale, ordinaRecenti, pesoValido, prossimoPromemoria,
+  CATALOGO, MASSIMO_MISURE, PROFILO_PREDEFINITO, bevutaDaModulo, calcolaObiettivo, calcolaRitmo, creaGiornata, creaProfilo,
+  dataLocale, leggiIntero, leggiPeso, mlGiaUsati, nomeBevuta, numero, nuovaBevuta, oraLocale, ordinaRecenti, pesoValido, prossimoPromemoria,
   ripristinata, segnaEliminata, testoMl, totaleMl,
 } from './modello.js';
 import {
@@ -183,7 +183,7 @@ function disegnaOggi() {
     riga.href = `#${MODIFICA}${b.id}`;
     riga.append(
       crea('span', 'bevuta-ora', oraLocale(new Date(b.istante))),
-      crea('span', 'bevuta-tipo', tipoDaId(b.tipo)?.nome ?? 'Bevuta'),
+      crea('span', 'bevuta-tipo', nomeBevuta(b)),
       crea('span', 'bevuta-ml', testoMl(b.ml)),
     );
     voce.append(riga);
@@ -201,20 +201,19 @@ async function cambiaInterruttore(nome) {
 /* ---------- Pannello del + ---------- */
 
 function apriPannello() {
-  $('misure').replaceChildren(...TIPI.map((t) => {
-    const b = crea('button', 'misura', t.nome);
-    b.type = 'button';
-    b.append(crea('small', '', t.misura ? testoMl(profilo[t.misura]) : 'ml e orario'));
+  $('misure').replaceChildren(...[...profilo.misure, null].map((m) => { // null = quantità a scelta
+    const b = crea('button', 'misura', m?.nome ?? 'Personalizzato');
+    b.append(crea('small', '', m ? testoMl(m.ml) : 'ml e orario'));
     // "replace": dal modulo, indietro porta a Oggi e non di nuovo al pannello.
-    b.onclick = () => (t.misura ? segna(t) : location.replace('#nuova'));
+    b.onclick = () => (m ? segna(m) : location.replace('#nuova'));
     return b;
   }));
   if (!$('aggiungi').open) $('aggiungi').showModal();
 }
 
-async function segna(tipo) {
+async function segna(misura) {
   if (!$('aggiungi').open) return;
-  const bevuta = nuovaBevuta({ ml: profilo[tipo.misura], tipo: tipo.id }, { id: crypto.randomUUID(), adesso: new Date() });
+  const bevuta = nuovaBevuta({ ml: misura.ml, tipo: misura.id, nome: misura.nome }, { id: crypto.randomUUID(), adesso: new Date() });
   if (!await scriviDati(() => salvaBevuta(bevuta), 'Non sono riuscito a segnarla. Riprova.')) return;
   $('aggiungi').close();
   if (!$('oggi').hidden) scrollTo(0, 0); // la bevuta nuova è in cima alla lista
@@ -231,7 +230,7 @@ function avvisaSegnata(bevuta) {
 /* ---------- Moduli: bevuta e profilo ---------- */
 
 const CAMPI_BEVUTA = ['ml', 'ora'];
-const CAMPI_PROFILO = ['pesoKg', 'inizioGiornata', 'fineGiornata', 'mlSorso', 'mlBicchiere', 'mlBottiglia', 'pausaMassimaMin'];
+const CAMPI_PROFILO = ['pesoKg', 'inizioGiornata', 'fineGiornata', 'pausaMassimaMin'];
 
 // Una bozza per ogni modulo aperto, così uscendo per sbaglio non si perde nulla.
 // La chiave è "nuova", "profilo" o l'id della bevuta.
@@ -245,6 +244,7 @@ function preparaModulo(chiave) {
     base.campi = CAMPI_PROFILO;
     base.bozza = { ...p, pesoKg: String(p.pesoKg ?? '').replace('.', ',') };
     for (const c of CAMPI_PROFILO) base.bozza[c] = String(base.bozza[c]);
+    base.bozza.misure = p.misure.map((m) => ({ ...m, ml: String(m.ml) }));
   } else if (chiave === 'nuova') {
     base.bozza = { ml: '', ora: oraLocale(new Date()) };
   } else {
@@ -282,6 +282,7 @@ function usaModulo(m) {
     $('benvenuto').hidden = !!profilo;
     $('altri-campi').hidden = !profilo;
     disegnaScelte();
+    disegnaMisure();
     return;
   }
   $('bevuta-titolo').textContent = m.originale ? 'Modifica bevuta' : 'Quantità personalizzata';
@@ -353,6 +354,64 @@ function disegnaScelte() {
   $('anteprima').textContent = pesoValido(pesoKg) && sesso
     ? `Il tuo obiettivo base è ${testoMl(calcolaObiettivo({ pesoKg, sesso }))}`
     : 'Scrivi il peso e scegli il sesso per vedere il tuo obiettivo.';
+}
+
+/* Le tue bevute: si scrive direttamente nella bozza del profilo */
+function disegnaMisure() {
+  const { bozza } = modulo;
+  const ridisegna = (fuoco) => { disegnaMisure(); if (fuoco) document.querySelector(`#mie-misure [data-id="${fuoco}"] input`)?.focus(); };
+  $('mie-misure').replaceChildren(...bozza.misure.map((m) => {
+    const riga = crea('li', 'mia-misura');
+    riga.dataset.id = m.id;
+    const nome = crea('input', 'mia-nome');
+    Object.assign(nome, { value: m.nome, maxLength: 24, autocomplete: 'off', placeholder: 'Nome' });
+    nome.setAttribute('aria-label', 'Nome della bevuta');
+    nome.oninput = () => { m.nome = nome.value; disegnaAbituale(); };
+    const ml = crea('input', 'mia-ml');
+    Object.assign(ml, { value: m.ml, inputMode: 'numeric', autocomplete: 'off', placeholder: 'ml' });
+    ml.setAttribute('aria-label', `Millilitri: ${m.nome || 'bevuta nuova'}`);
+    ml.oninput = () => { m.ml = ml.value; disegnaAbituale(); };
+    const abituale = bozza.abituale === m.id;
+    const stella = crea('button', 'mia-tasto stella', abituale ? '★' : '☆');
+    stella.setAttribute('aria-pressed', abituale);
+    stella.setAttribute('aria-label', `Bevuta abituale: ${m.nome}`);
+    stella.onclick = () => { bozza.abituale = m.id; ridisegna(); };
+    const togli = crea('button', 'mia-tasto', '×');
+    togli.setAttribute('aria-label', `Togli ${m.nome}`);
+    togli.disabled = bozza.misure.length === 1;
+    togli.onclick = () => {
+      bozza.misure = bozza.misure.filter((x) => x !== m);
+      if (abituale) { // passa a quella più simile
+        const distanza = (x) => Math.abs((leggiIntero(x.ml) || 0) - (leggiIntero(m.ml) || 0));
+        bozza.abituale = bozza.misure.reduce((a, x) => (distanza(x) < distanza(a) ? x : a)).id;
+      }
+      ridisegna();
+    };
+    riga.append(nome, ml, stella, togli);
+    return riga;
+  }));
+
+  const pieno = bozza.misure.length >= MASSIMO_MISURE;
+  const aggiungi = (testo, nuova) => {
+    const b = crea('button', 'suggerimento', testo);
+    b.disabled = pieno;
+    b.onclick = () => { const m = nuova(); bozza.misure.push(m); ridisegna(m.nome ? null : m.id); };
+    return b;
+  };
+  $('altre-misure').replaceChildren(
+    ...CATALOGO.filter((c) => !bozza.misure.some((m) => m.id === c.id))
+      .map((c) => aggiungi(`+ ${c.nome} · ${testoMl(c.ml)}`, () => ({ ...c, ml: String(c.ml) }))),
+    aggiungi('+ Crea la tua', () => ({ id: crypto.randomUUID(), nome: '', ml: '' })),
+  );
+  $('misure-piene').hidden = !pieno;
+  disegnaAbituale();
+}
+
+function disegnaAbituale() {
+  const m = modulo.bozza.misure.find((x) => x.id === modulo.bozza.abituale);
+  const ml = leggiIntero(m?.ml);
+  $('abituale').textContent = `★ Bevuta abituale: ${m?.nome || 'senza nome'}. Serve a calcolare ogni quanto ricordarti di bere.${
+    ml < 100 ? ' È piccola: i promemoria sarebbero molto fitti, anche ogni 30 minuti.' : ''}`;
 }
 
 async function salvaModuloProfilo() {

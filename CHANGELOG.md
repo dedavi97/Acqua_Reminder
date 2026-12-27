@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 "A modo tuo" (2026-12-27)
+
+- Bevute configurabili al primo avvio e nel Profilo: catalogo di 8, nome e ml modificabili, "Crea la tua", massimo 8
+- Bevuta abituale, usata per promemoria e "In pari" al posto del bicchiere
+- Ogni bevuta segnata conserva il nome che aveva; i profili salvati si convertono alla lettura, senza cambiare gli orari
+
 ## 0.2.0 "Tirare le somme" (2026-12-26)
 
 - Statistiche: ultimi 7 e 30 giorni con l'obiettivo di ogni giorno, media, giorni a obiettivo, serie attuale e record, medie per giorno della settimana e per fascia di 3 ore

@@ -99,22 +99,16 @@
           <p class="nota">L’acqua viene distribuita tra questi due orari.</p>
         </div>
         <p class="anteprima" id="anteprima" role="status"></p>
+        <div class="campo" data-campo="misure">
+          <h2>Le tue bevute</h2>
+          <p class="nota">Sono i tasti che trovi nel +. Cambia nome e ml come ti serve.</p>
+          <ul class="mie-misure" id="mie-misure"></ul>
+          <p class="errore" role="alert"></p>
+          <p class="nota" id="abituale"></p>
+          <div class="suggerimenti" id="altre-misure" role="group" aria-label="Aggiungi una bevuta"></div>
+          <p class="nota" id="misure-piene" hidden>Sono 8, il massimo: togline una per aggiungerne un’altra.</p>
+        </div>
         <div id="altri-campi">
-          <div class="campo" data-campo="mlSorso">
-            <label class="etichetta" for="mlSorso">Un sorso (ml)</label>
-            <input id="mlSorso" inputmode="numeric" autocomplete="off">
-            <p class="errore" role="alert"></p>
-          </div>
-          <div class="campo" data-campo="mlBicchiere">
-            <label class="etichetta" for="mlBicchiere">Un bicchiere (ml)</label>
-            <input id="mlBicchiere" inputmode="numeric" autocomplete="off">
-            <p class="errore" role="alert"></p>
-          </div>
-          <div class="campo" data-campo="mlBottiglia">
-            <label class="etichetta" for="mlBottiglia">Una bottiglia (ml)</label>
-            <input id="mlBottiglia" inputmode="numeric" autocomplete="off">
-            <p class="errore" role="alert"></p>
-          </div>
           <div class="campo" data-campo="pausaMassimaMin">
             <label class="etichetta" for="pausaMassimaMin">Pausa massima tra i promemoria (minuti)</label>
             <input id="pausaMassimaMin" inputmode="numeric" autocomplete="off">
@@ -141,9 +135,16 @@
         </details>
         <details>
           <summary>Segnare una bevuta</summary>
-          <p>Tocca il <strong>+</strong> e scegli Sorso, Bicchiere o Bottiglia: si segna subito, all’ora attuale. Se hai sbagliato, tocca <strong>Annulla</strong> nell’avviso che compare per qualche secondo.</p>
+          <p>Tocca il <strong>+</strong> e scegli una delle tue bevute: si segna subito, all’ora attuale. Se hai sbagliato, tocca <strong>Annulla</strong> nell’avviso che compare per qualche secondo.</p>
           <p>Con <strong>Personalizzato</strong> scrivi tu i ml e l’orario: serve anche per una bevuta di oggi che avevi dimenticato.</p>
           <p>Per correggere o eliminare una bevuta, toccala nella lista. Una bevuta dopo mezzanotte conta per il giorno nuovo.</p>
+        </details>
+        <details>
+          <summary>Le tue bevute</summary>
+          <p>Nel Profilo scegli quali tasti trovare nel +, fino a 8: per esempio Sorso doppio, Borraccia o Bottiglia grande. Di ognuno puoi cambiare nome e ml, e con <strong>Crea la tua</strong> ne aggiungi uno da zero.</p>
+          <p>Se mentre mangi non segni ogni bicchiere, aggiungi <strong>Pasto</strong> e toccalo una volta sola, alla fine.</p>
+          <p>La <strong>stella</strong> indica la tua bevuta abituale, cioè quanto bevi di solito in una volta. Serve a calcolare i promemoria: più è piccola, più sono frequenti.</p>
+          <p>Se cambi o togli una bevuta, quelle già segnate restano com’erano.</p>
         </details>
         <details>
           <summary>Come si calcola l’obiettivo</summary>
@@ -161,12 +162,12 @@
           <summary>Avanti, indietro, in pari</summary>
           <p>L’obiettivo è distribuito in modo uniforme tra l’inizio e la fine della giornata. A metà giornata dovresti essere a metà obiettivo: se hai bevuto di più sei avanti, se hai bevuto di meno sei indietro.</p>
           <p>La <strong>tacca gialla</strong> sull’anello segna dove dovresti essere adesso. Se l’azzurro la supera, sei avanti.</p>
-          <p>Fino a mezzo bicchiere di differenza sei <strong>In pari</strong>.</p>
+          <p>Fino a mezza bevuta abituale di differenza sei <strong>In pari</strong> (mai meno di 50 ml né più di 250).</p>
         </details>
         <details>
           <summary>Come si calcola il prossimo promemoria</summary>
-          <p>L’app guarda quanto ti manca all’obiettivo e quanti bicchieri sono. Poi prende il tempo che resta dall’ultima bevuta alla fine della giornata e lo divide per quei bicchieri.</p>
-          <p>Esempio: l’obiettivo è 2.400 ml, ne hai bevuti 1.000, il bicchiere è da 250 ml e la giornata finisce alle 22:00. L’ultima bevuta è delle 16:00.</p>
+          <p>L’app guarda quanto ti manca all’obiettivo e quante bevute abituali sono. Poi prende il tempo che resta dall’ultima bevuta alla fine della giornata e lo divide per quelle bevute.</p>
+          <p>Esempio: l’obiettivo è 2.400 ml, ne hai bevuti 1.000, la bevuta abituale è un bicchiere da 250 ml e la giornata finisce alle 22:00. L’ultima bevuta è delle 16:00.</p>
           <ul>
             <li>Mancano 1.400 ml, cioè <strong>6 bicchieri</strong>.</li>
             <li>Dalle 16:00 alle 22:00 ci sono <strong>360 minuti</strong>.</li>

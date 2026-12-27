@@ -55,6 +55,7 @@ const clicca = (selettore, testo = '') => b.esegui(`(() => {
   e.click();
 })()`);
 const scrivi = (id, testo) => b.esegui(`{ const c = document.getElementById('${id}'); c.value = ${JSON.stringify(testo)}; c.dispatchEvent(new Event('input')); }`);
+const scriviMisura = (id, campo, valore) => b.esegui(`{ const c = document.querySelector('#mie-misure [data-id="${id}"] .mia-${campo}'); c.value = ${JSON.stringify(valore)}; c.dispatchEvent(new Event('input')); }`);
 const testo = (id) => b.esegui(`document.getElementById('${id}').textContent`);
 const visibile = (id) => b.aspetta(`!document.getElementById('${id}').hidden`);
 const quante = (n) => b.aspetta(`document.querySelectorAll('.bevuta').length === ${n}`);
@@ -182,6 +183,43 @@ test('modificare ed eliminare con Annulla', async () => {
   assert.deepEqual(b.errori, []);
 });
 
+test('le tue bevute: si scelgono al primo avvio, si creano, si tolgono, e il passato resta', async () => {
+  await apri();
+  await visibile('profilo');
+  await scrivi('pesoKg', '80');
+  await clicca('[data-sesso]', 'Maschio');
+  const righe = () => b.esegui(`[...document.querySelectorAll('.mia-misura')].map((r) => r.querySelector('.mia-nome').value)`);
+  assert.deepEqual(await righe(), ['Sorso', 'Bicchiere', 'Bottiglia']);
+  await clicca('#altre-misure button', 'Borraccia');
+  await scriviMisura('borraccia', 'ml', '600');
+  await clicca('#mie-misure [data-id=borraccia] .stella');
+  assert.match(await testo('abituale'), /Borraccia/);
+  await clicca('#mie-misure [data-id=bottiglia] [aria-label^=Togli]');
+  await clicca('#altre-misure button', 'Crea la tua');
+  assert.equal(await b.esegui(`document.activeElement.className`), 'mia-nome'); // pronto da scrivere
+  await clicca('#profilo-salva');
+  assert.match(await b.esegui(`document.querySelector('[data-campo=misure] .errore').textContent`), /senza nome/);
+  await b.esegui(`{ const r = [...document.querySelectorAll('.mia-misura')].at(-1); for (const [c, v] of [['.mia-nome', '<b>Tè</b>'], ['.mia-ml', '180']]) { const i = r.querySelector(c); i.value = v; i.dispatchEvent(new Event('input')); } }`);
+  await clicca('#profilo-salva');
+  await suOggi();
+  await clicca('.aggiungi');
+  await b.aspetta(`document.getElementById('aggiungi').open`);
+  assert.deepEqual(await b.esegui(`[...document.querySelectorAll('.misura')].map((m) => m.innerText.replace(/\\s+/g, ' '))`),
+    ['Sorso 50 ml', '<b>Tè</b> 180 ml', 'Bicchiere 250 ml', 'Borraccia 600 ml', 'Personalizzato ml e orario']);
+  await clicca('.misura', 'Borraccia');
+  await suOggi();
+  await quante(1);
+  // Tolta la borraccia abituale, la stella passa alla più simile e la bevuta segnata non cambia.
+  await b.esegui(`location.hash = 'profilo'`);
+  await visibile('profilo');
+  await clicca('#mie-misure [data-id=borraccia] [aria-label^=Togli]');
+  assert.match(await testo('abituale'), /Bicchiere/);
+  await clicca('#profilo-salva');
+  await suOggi();
+  assert.equal(await b.esegui(`document.querySelector('.bevuta').innerText.replace(/\\s+/g, ' ')`), '16:00 Borraccia 600 ml');
+  assert.deepEqual(b.errori, []);
+});
+
 test('Sport e Caldo cambiano l’obiettivo e restano quando cambia il profilo', async () => {
   await iniziaCon();
   await clicca('#sport');
@@ -193,7 +231,7 @@ test('Sport e Caldo cambiano l’obiettivo e restano quando cambia il profilo', 
   await b.esegui(`location.hash = 'profilo'`);
   await visibile('profilo');
   await scrivi('pesoKg', '90');
-  await scrivi('mlBicchiere', '200');
+  await scriviMisura('bicchiere', 'ml', '200');
   await clicca('#profilo-salva');
   await suOggi();
   await b.aspetta(`document.getElementById('obiettivo').textContent === '/ 3.200 ml'`);
@@ -250,18 +288,19 @@ test('la tacca segue l’ora, anche con la pagina aperta, e sta sopra il riempim
   assert.equal(await gradi(), 360);
 });
 
-test('un profilo salvato dalla 0.1.2 si converte da solo, senza cambiare gli orari', async () => {
+test('un profilo salvato dalle prime versioni si converte da solo, senza cambiare gli orari', async () => {
   await iniziaCon();
   await b.esegui(`new Promise((ok) => { const r = indexedDB.open('acqua_reminder_dati'); r.onsuccess = () => {
     const t = r.result.transaction('info', 'readwrite'); const s = t.objectStore('info');
-    s.get('profilo').onsuccess = (e) => { const { pausaMassimaMin, ...p } = e.target.result; s.put({ ...p, intervalloBaseMin: 40 }, 'profilo'); };
+    s.get('profilo').onsuccess = (e) => { const { pausaMassimaMin, misure, abituale, ...p } = e.target.result; s.put({ ...p, intervalloBaseMin: 40, mlSorso: 50, mlBicchiere: 200, mlBottiglia: 500 }, 'profilo'); };
     t.oncomplete = () => { r.result.close(); ok(); }; }; })`);
   await apri();
   await visibile('oggi');
   const salvato = await b.esegui(`new Promise((ok) => { const r = indexedDB.open('acqua_reminder_dati'); r.onsuccess = () => {
     r.result.transaction('info').objectStore('info').get('profilo').onsuccess = (e) => { r.result.close(); ok(e.target.result); }; }; })`);
   assert.equal(salvato.pausaMassimaMin, 80);
-  assert.ok(!('intervalloBaseMin' in salvato));
+  assert.ok(!('intervalloBaseMin' in salvato) && !('mlBicchiere' in salvato));
+  assert.deepEqual(salvato.misure.map((m) => m.ml), [50, 200, 500]);
   await b.esegui(`location.hash = 'profilo'`);
   await visibile('profilo');
   assert.equal(await b.esegui(`document.getElementById('pausaMassimaMin').value`), '80');
