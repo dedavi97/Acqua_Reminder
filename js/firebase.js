@@ -4,6 +4,8 @@
 // Online ogni dato è un documento in utenti/{uid}/dati/{chiave}:
 // { v, tipo, modificatoIl, salvatoIl, dato }. salvatoIl è l'ora del server.
 
+import { dimenticaGoogle, gettoneGoogle, nelTelefono } from './nativo.js';
+
 // Non è un segreto: identifica il progetto. A proteggere i dati sono le regole
 // di accesso (firestore.rules), pubblicate a mano nella console Firebase.
 const CONFIGURAZIONE = {
@@ -27,7 +29,9 @@ export function prepara() {
       import('./vendor/firebase/firebase-firestore.js'),
     ]);
     const progetto = app.initializeApp(CONFIGURAZIONE);
-    return { auth, archivio, accesso: auth.getAuth(progetto), db: archivio.getFirestore(progetto) };
+    // Nell'APK si evita la parte che serve solo per la finestra del browser.
+    const accesso = nelTelefono ? auth.initializeAuth(progetto, { persistence: auth.indexedDBLocalPersistence }) : auth.getAuth(progetto);
+    return { auth, archivio, accesso, db: archivio.getFirestore(progetto) };
   })().catch((e) => { caricamento = null; throw e; });
   return caricamento;
 }
@@ -43,6 +47,10 @@ export async function utenteAttuale() {
 // Finestra sopra la pagina e non cambio di pagina: più affidabile.
 export async function accedi() {
   const { auth, accesso } = await prepara();
+  if (nelTelefono) {
+    const gettone = auth.GoogleAuthProvider.credential(await gettoneGoogle());
+    return essenziale((await auth.signInWithCredential(accesso, gettone)).user);
+  }
   const fornitore = new auth.GoogleAuthProvider();
   fornitore.setCustomParameters({ prompt: 'select_account' });
   return essenziale((await auth.signInWithPopup(accesso, fornitore)).user);
@@ -51,6 +59,7 @@ export async function accedi() {
 export async function esci() {
   const { auth, accesso } = await prepara();
   await auth.signOut(accesso);
+  await dimenticaGoogle();
 }
 
 const aGruppi = async ({ archivio, db }, elenco, operazione) => {

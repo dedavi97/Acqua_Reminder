@@ -1,0 +1,12 @@
+{
+  "name": "acqua-reminder-android",
+  "private": true,
+  "description": "Involucro Android di Acqua Reminder. L'app vera è nella cartella sopra.",
+  "dependencies": {
+    "@capacitor-firebase/authentication": "9.0.0",
+    "@capacitor/android": "9.2.1",
+    "@capacitor/app": "9.0.3",
+    "@capacitor/cli": "9.2.1",
+    "@capacitor/core": "9.2.1"
+  }
+}

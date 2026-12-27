@@ -10,6 +10,7 @@ import {
 import {
   accedi, avviaAccount, cancellaOnline, caricaTutti, eliminaDaQui, esci, lasciaSoloQui, preparaAccesso, sincronizza, statoAccount,
 } from './account.js';
+import { nelTelefono, quandoIndietro } from './nativo.js';
 import { NOVITA } from './changelog.js';
 import { crea } from './elementi.js';
 import { disegnaStatistiche, nomeGiorno } from './pagina-statistiche.js';
@@ -650,7 +651,7 @@ function disegnaInformazioni() {
 /* ---------- Uso offline e aggiornamenti ---------- */
 
 async function avviaOffline() {
-  if (!('serviceWorker' in navigator)) return;
+  if (nelTelefono || !('serviceWorker' in navigator)) return; // nell'APK i file sono già sul telefono
   // In anteprima sul PC la copia offline nasconderebbe le modifiche appena fatte:
   // lì si attiva solo aprendo http://localhost:8440/?offline=1
   const locale = ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -743,6 +744,12 @@ addEventListener('hashchange', () => {
   riordinaBozze();
   modulo = null;
   mostraPagina();
+});
+
+quandoIndietro(() => {
+  if (location.hash === '#oggi' || (!profilo && location.hash !== '#aiuto' && location.hash !== '#privacy')) return false;
+  chiudiPagina();
+  return true;
 });
 
 // Con il tempo che passa cambiano il ritmo, il promemoria e, a mezzanotte, il giorno.

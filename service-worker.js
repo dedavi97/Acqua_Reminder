@@ -18,6 +18,7 @@ const FILE = [
   'js/elementi.js',
   'js/firebase.js',
   'js/modello.js',
+  'js/nativo.js',
   'js/pagina-statistiche.js',
   'js/sincronia.js',
   'js/statistiche.js',

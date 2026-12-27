@@ -1,0 +1,10 @@
+{
+  "appId": "com.dedavi97.acquareminder",
+  "appName": "Acqua Reminder",
+  "webDir": "www",
+  "backgroundColor": "#101211",
+  "plugins": {
+    "FirebaseAuthentication": { "skipNativeAuth": true, "providers": ["google.com"] },
+    "SystemBars": { "style": "DARK" }
+  }
+}

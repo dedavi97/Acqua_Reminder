@@ -929,6 +929,42 @@ test('account: cancellare i dati online li toglie tutti, scollega gli altri e la
   assert.deepEqual(b.errori, []);
 });
 
+test('nell’app Android: tasto indietro, niente copia offline, errori del login', async () => {
+  const { identifier } = await b.invia('Page.addScriptToEvaluateOnNewDocument', { source: `
+    globalThis.Capacitor = { isNativePlatform: () => true, Plugins: {
+      App: { addListener: (nome, f) => { globalThis.premiIndietro = f; }, minimizeApp: () => { globalThis.allaHome = (globalThis.allaHome ?? 0) + 1; } },
+      FirebaseAuthentication: { signOut: async () => {}, signInWithGoogle: async () => { if (globalThis.no) throw Object.assign(new Error(no[1]), { code: no[0] }); return { credential: { idToken: 'gettone' } }; } },
+    } };` });
+  try {
+    await apri('?offline=1');
+    await visibile('profilo');
+    await b.esegui('premiIndietro()'); // primo avvio: non c'è una pagina sotto
+    assert.equal(await b.esegui('allaHome'), 1);
+    await iniziaCon();
+    await clicca('.aggiungi');
+    await b.aspetta(`document.getElementById('aggiungi').open`);
+    await b.esegui('premiIndietro()');
+    await suOggi();
+    await b.esegui(`location.hash = 'statistiche'`);
+    await visibile('statistiche');
+    await b.esegui('premiIndietro()');
+    await suOggi();
+    assert.equal(await b.esegui('globalThis.allaHome ?? 0'), 0);
+    await b.esegui('premiIndietro()');
+    assert.equal(await b.esegui('allaHome'), 1);
+    assert.equal(await b.esegui(`navigator.serviceWorker.getRegistrations().then((r) => r.length)`), 0);
+
+    const gettone = (no) => b.esegui(`globalThis.no = ${JSON.stringify(no)}; import('/js/nativo.js').then((n) => n.gettoneGoogle()).catch((e) => e.code)`);
+    assert.equal(await gettone(null), 'gettone');
+    assert.equal(await gettone(['SIGN_IN_CANCELED', 'The user canceled the sign-in flow.']), 'auth/popup-closed-by-user');
+    assert.equal(await gettone(['CREDENTIAL_NOT_AVAILABLE', 'No credentials']), 'nessun-account');
+    assert.equal(await gettone([null, '[16] Account reauth failed.']), '[16] Account reauth failed.');
+    assert.deepEqual(b.errori, []);
+  } finally {
+    await b.invia('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+  }
+});
+
 test('se l’archivio non si apre lo dice, e Riprova funziona', async () => {
   await iniziaCon();
   await b.esegui(`new Promise((ok) => { const r = indexedDB.open('acqua_reminder_dati'); r.onsuccess = () => {

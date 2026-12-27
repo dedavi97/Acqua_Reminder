@@ -1,6 +1,12 @@
 // Novità mostrate nell'app, in parole semplici. La più recente per prima.
 export const NOVITA = [
   {
+    versione: '0.7.0',
+    nome: 'Sul telefono',
+    data: '27 dicembre 2026',
+    voci: ['Prima versione dell’app Android, in prova. Accedendo ritrovi gli stessi dati del sito.'],
+  },
+  {
     versione: '0.6.1',
     nome: 'Ci sei tu',
     data: '27 dicembre 2026',

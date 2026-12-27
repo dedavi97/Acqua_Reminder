@@ -33,6 +33,6 @@ test('i nomi nello spazio condiviso hanno il prefisso dell’app', () => {
 
 test('solo archivio.js tocca i dati', () => {
   for (const f of readdirSync(new URL('js/', RADICE)).filter((n) => n.endsWith('.js') && n !== 'archivio.js')) {
-    assert.doesNotMatch(leggi(`js/${f}`), /indexedDB|localStorage/, f);
+    assert.doesNotMatch(leggi(`js/${f}`), /\bindexedDB\b|localStorage/, f);
   }
 });

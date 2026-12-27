@@ -37,6 +37,7 @@ const SPIEGAZIONI = {
   'auth/unauthorized-domain': 'Questo indirizzo non è tra i domini autorizzati di Firebase.',
   'auth/operation-not-allowed': 'Il login Google non è ancora attivato in Firebase.',
   'auth/configuration-not-found': 'Il login Google non è ancora attivato in Firebase.',
+  'nessun-account': 'Android non ha trovato un account Google da usare. Controlla di averne uno nelle impostazioni del telefono.',
   'auth/popup-blocked': 'Il browser ha bloccato la finestra di accesso. Riprova.',
   'auth/network-request-failed': 'Manca la connessione. Riprova più tardi.',
 };

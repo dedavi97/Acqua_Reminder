@@ -13,4 +13,11 @@ for (const [nome, lato, scala] of [['icon-192', 192, 1.18], ['icon-512', 512, 1.
   )}`);
   writeFileSync(new URL(`${nome}.png`, cartella), await b.foto());
 }
+// Icona dell'app Android: trasparente, e più piccola perché Android ne mostra solo i due terzi al centro.
+await b.schermo(432, 432, false);
+await b.invia('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } });
+await b.esegui(`document.documentElement.innerHTML = ${JSON.stringify(
+  `<body style="margin:0;overflow:hidden"><div style="width:432px;height:432px;transform:scale(0.63)">${svg.replace(/<rect[^>]*\/>/, '')}</div></body>`,
+)}`);
+writeFileSync(new URL('../app-android/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png', import.meta.url), await b.foto());
 await b.chiudi();

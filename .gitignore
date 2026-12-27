@@ -10,6 +10,8 @@ acqua_reminder*.json
 *.keystore
 *.jks
 *.apk
+firma.properties
+google-services.json
 
 # File di sistema e temporanei
 .DS_Store

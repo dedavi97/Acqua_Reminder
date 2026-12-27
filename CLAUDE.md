@@ -18,6 +18,8 @@ Specifica e handover sono in `documenti/`, solo sul PC (il repo è pubblico). Do
 - `js/elementi.js`: `crea()` e `creaSvg()`
 - `js/changelog.js`: novità mostrate nell'Aiuto
 - `service-worker.js`: copia offline, elenco `FILE` da aggiornare per ogni file nuovo
+- `js/nativo.js`: UNICO modulo che sa se si è nell'APK e parla con Capacitor (tasto indietro, login)
+- `app-android/`: involucro Android. `crea-apk.mjs` copia in `www/` i file dell'elenco `FILE` del service worker, costruisce e firma. `www/` e `node_modules/` non vanno su git
 - `prototipo/`: prova delle notifiche Android, solo sul PC (escluso in `.git/info/exclude`)
 - `strumenti/`: anteprima, guida del browser per i test, icone. Non fa parte dell'app
 
@@ -43,8 +45,12 @@ Specifica e handover sono in `documenti/`, solo sul PC (il repo è pubblico). Do
 
 Windows 11, Node 24, Python 3.12. Anteprima: `run.bat`, porta 8440. Test: `npm test`, porta 8441.
 
+APK: `app-android/crea-apk.bat`. Servono JDK 21 e SDK in `%LOCALAPPDATA%\Android`, la chiave in `Documenti\Chiavi_Acqua_Reminder` (mai su git, mai mostrarne la password) e `google-services.json` in `app-android/android/app/` (dalla console Firebase, ignorato da git). Si pubblica nelle Release di GitHub, non tra i file.
+
 ## Trappole
 
+- **Versione dell'APK:** viene da `version.js` e deve crescere, o Android rifiuta l'aggiornamento
+- **npm in `app-android/`:** sempre `--legacy-peer-deps`, o scarica anche le librerie Firebase per il web, che qui sono già in `js/vendor/`
 - **Indirizzo condiviso** con le altre app su dedavi97.github.io: cache `acqua-reminder-`, dati `acqua_reminder_`
 - **Copia offline:** senza alzare `APP_VERSION` i telefoni non vedono le modifiche. In localhost è spenta; si accende con `/?offline=1`
 - **Mai `toISOString()`** per il giorno: usare `dataLocale()`

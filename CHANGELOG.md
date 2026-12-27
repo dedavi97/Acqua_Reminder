@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0 "Sul telefono" (2026-12-27)
+
+- App Android con Capacitor in `app-android/`: stessi file del sito, login Google nativo, tasto indietro
+- Costruzione con `app-android/crea-apk.bat`, chiave di firma fuori dal progetto
+
 ## 0.6.1 "Ci sei tu" (2026-12-27)
 
 - Foto dell'account nell'intestazione, con l'iniziale se non si carica
