@@ -33,7 +33,7 @@
 html, body, dialog { overscroll-behavior: none; }
 html { color-scheme: dark; background: var(--sfondo); }
 body { margin: 0 auto; max-width: 560px; font: 400 16px/1.5 var(--corpo); color: var(--testo); -webkit-tap-highlight-color: transparent; }
-button, input { font-family: inherit; }
+button, input, select { font-family: inherit; }
 h1, h2 { font-family: var(--titoli); font-weight: 600; line-height: 1.25; margin: 0; }
 h1 { font-size: 23px; }
 h2 { font-size: 18px; }
@@ -95,11 +95,13 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .campo { margin-top: 20px; }
 .etichetta { display: block; font-size: 15px; font-weight: 600; color: var(--testo-tenue); margin-bottom: 7px; }
 .riga { display: flex; gap: 8px; }
-input {
+input, select {
   width: 100%; min-width: 0; min-height: 50px; padding: 12px 14px; font-size: 16px; line-height: 1.4;
   color: var(--testo); background: var(--superficie); border: 1px solid var(--bordo); border-radius: var(--raggio);
 }
 ::placeholder { color: var(--testo-tenue); opacity: .7; }
+select { appearance: none; padding-right: 40px; background: var(--superficie) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a0a896' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center / 20px; }
+.spazio { margin-top: 14px; }
 .nota { font-size: 14px; color: var(--testo-tenue); margin: 6px 0 0; }
 .errore { color: var(--pericolo); font-size: 14px; margin: 6px 0 0; }
 .errore:empty, .nota:empty { display: none; }
@@ -219,6 +221,7 @@ a.riga-scelta { margin: 0 0 16px; text-decoration: none; }
 .ritmo { text-align: center; margin-bottom: 6px; }
 .ritmo h1 { font-size: 22px; }
 .ritmo p { margin: 2px 0 0; color: var(--testo-tenue); }
+.ritmo .suggerimento { margin: 6px 0; }
 /* Tasti secondari: piccoli da vedere, ma alti 44 px da toccare */
 .interruttori { display: flex; justify-content: center; gap: 4px; }
 .interruttore { min-height: 44px; padding: 0 4px; border: 0; background: none; cursor: pointer; }

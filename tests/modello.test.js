@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CATALOGO, PROFILO_PREDEFINITO, bevutaDaModulo, calcolaObiettivo, calcolaRitmo, convertiProfilo, correggiGiornata, creaGiornata, creaProfilo, dataLocale, istanteLocale,
-  leggiIntero, leggiPeso, limitiGiorno, mlGiaUsati, nomeBevuta, nuovaBevuta, numero, oraLocale, prossimoPromemoria, rimanda, ripristinata, segnaEliminata,
+  leggiIntero, leggiPeso, limitiGiorno, mlGiaUsati, nomeBevuta, notificheDi, nuovaBevuta, numero, oraLocale, prossimoPromemoria, ripristinata, segnaEliminata, statoPerNotifiche,
 } from '../js/modello.js';
 
 process.env.TZ = 'Europe/Rome'; // gli orari qui sotto sono italiani, su qualunque PC
@@ -77,9 +77,21 @@ test('promemoria: obiettivo raggiunto o giornata finita', () => {
   assert.deepEqual(promemoria(1000, '14:00', '22:00'), ['nessuno', null]);
 });
 
-test('rimanda: fra 30 minuti, se la giornata non è finita', () => {
-  assert.equal(oraLocale(rimanda(profilo, alle('16:10')).quando), '16:40');
-  assert.equal(rimanda(profilo, alle('21:40')).stato, 'nessuno');
+test('notifiche: pulsanti iniziali, e quelli scelti', () => {
+  assert.deepEqual(notificheDi(profilo), { tasti: [{ misura: 'sorso' }, { misura: 'bicchiere' }, { rimanda: 15 }], scartataMin: 15 });
+  assert.deepEqual(notificheDi({ ...profilo, abituale: 'sorso' }).tasti[1], { misura: 'bicchiere' }); // non due volte la stessa
+  assert.deepEqual(notificheDi({ ...profilo, misure: [profilo.misure[0]], abituale: 'sorso' }).tasti[1], null);
+
+  const giornata = creaGiornata(profilo, '2026-07-10', { sport: true });
+  const scelte = { tasti: [{ misura: 'tolta' }, { rimanda: 10 }, { rimanda: 60 }], scartataMin: 0 };
+  const stato = statoPerNotifiche({ profilo: { ...profilo, notifiche: scelte }, giornata, bevute: [{ istante: '2026-07-10T14:00:00.000Z', ml: 250 }] });
+  assert.deepEqual(stato.tasti, [{ testo: 'Rimanda 10 min', rimanda: 10 }, { testo: 'Rimanda 60 min', rimanda: 60 }]);
+  assert.equal(stato.obiettivoMl, 2900);
+  assert.equal(stato.obiettivoBaseMl, 2400); // domani, se l'app non si apre
+  assert.equal(stato.bevutoMl, 250);
+  assert.equal(stato.ultimaIl, Date.parse('2026-07-10T14:00:00Z'));
+  assert.equal(stato.scartataMin, 0);
+  assert.deepEqual(creaProfilo({ ...profilo, pesoKg: '80', pausaMassimaMin: '150', notifiche: scelte }).profilo.notifiche, scelte);
 });
 
 test('una bevuta alle 00:30 italiane va nel giorno giusto', () => {

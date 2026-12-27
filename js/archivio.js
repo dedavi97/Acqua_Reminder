@@ -98,6 +98,18 @@ export const salvaBevuta = (bevuta) => salva(['bevute', bevuta]);
 // Una bevuta aggiunta a un giorno passato, con la giornata se quel giorno non ce l'aveva.
 export const salvaBevutaEGiornata = (bevuta, giornata) => salva(['bevute', bevuta], ...(giornata ? [['giornate', giornata]] : []));
 
+// Le bevute segnate dai pulsanti delle notifiche. Se una c'è già non si tocca: può essere stata
+// corretta dopo. Le giornate si aggiungono solo se mancano.
+export const importaBevute = (bevute, giornate) => scrivi(TABELLE, (t) => {
+  for (const [tipo, dato] of [...bevute.map((b) => ['bevute', b]), ...giornate.map((g) => ['giornate', g])]) {
+    t(tipo).get(dato.id).onsuccess = (e) => {
+      if (e.target.result) return;
+      metti(t, tipo, dato);
+      seConAccount(t, () => t('info').put(true, DA_INVIARE + chiaveDi(tipo, dato)));
+    };
+  }
+});
+
 // "Ricomincia da zero": via tutte le bevute e le giornate, resta il profilo.
 // Con un account resta anche il segno che fa sparire tutto online e sugli altri dispositivi.
 export const cancellaBevute = (giornataDiOggi) => scrivi(TABELLE, (t) => {

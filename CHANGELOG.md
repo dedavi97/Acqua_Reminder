@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0 "Te lo ricordo io" (2026-12-27)
+
+- App Android: notifiche ad app chiusa, con tre pulsanti a scelta che segnano la bevuta o rimandano in silenzio
+- Pagina Promemoria nel Profilo: acceso o spento, pulsanti, notifica scartata, prova, impostazioni di Android
+- Le bevute segnate dalla notifica entrano nell'app alla prima apertura, senza doppioni
+- Nel sito non cambia nulla
+
 ## 0.7.1 "Più ferma" (2026-12-27)
 
 - Tolto lo stiramento a fine scorrimento, nell'app e nel sito. Nel sito non c'è più nemmeno "tira per ricaricare"

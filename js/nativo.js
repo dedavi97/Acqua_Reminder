@@ -25,3 +25,6 @@ export async function gettoneGoogle() {
 
 // Così al prossimo accesso Android chiede di nuovo quale account usare.
 export const dimenticaGoogle = () => ponte?.FirebaseAuthentication.signOut();
+
+// Le notifiche: vedi PromemoriaPlugin.java. null nel sito.
+export const notifiche = ponte?.Promemoria ?? null;

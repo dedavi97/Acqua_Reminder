@@ -978,6 +978,124 @@ test('nell’app Android: tasto indietro, niente copia offline, errori del login
   }
 });
 
+// Al posto di PromemoriaPlugin.java: ricorda quello che riceve. "androidFinto" resta anche ricaricando.
+const ANDROID_FINTO = `if (location.protocol === 'http:') {
+  const f = globalThis.androidFinto = { permesso: true, coda: [], stati: [], prossimo: Date.parse('2026-07-10T17:00:00+02:00'), chiamate: [], ...JSON.parse(sessionStorage.getItem('finto') ?? '{}') };
+  const esito = () => ({ permesso: f.permesso, prossimo: f.prossimo });
+  globalThis.Capacitor = { isNativePlatform: () => true, Plugins: {
+    App: { addListener() {}, minimizeApp() {} },
+    FirebaseAuthentication: {},
+    Promemoria: {
+      addListener: (nome, fai) => { f.cambiato = fai; },
+      bevute: async () => ({ bevute: [...f.coda] }),
+      prese: async ({ id }) => { f.coda = f.coda.filter((b) => !id.includes(b.id)); },
+      aggiorna: async (stato) => { const accettato = !f.coda.length; if (accettato) f.stati.push(stato); return { ...esito(), accettato }; },
+      chiedi: async () => { f.permesso = true; return esito(); },
+      prova: async () => { f.chiamate.push('prova'); },
+      impostazioni: async () => { f.chiamate.push('impostazioni'); },
+    },
+  } };
+}`;
+async function conAndroid(prova) {
+  const { identifier } = await b.invia('Page.addScriptToEvaluateOnNewDocument', { source: ANDROID_FINTO });
+  try {
+    await prova();
+    assert.deepEqual(b.errori, []);
+  } finally {
+    await b.invia('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+  }
+}
+const ultimoStato = () => b.esegui('androidFinto.stati.at(-1)');
+
+test('notifiche: Android riceve i conti, e le bevute dei pulsanti entrano una volta sola', () => conAndroid(async () => {
+  await iniziaCon();
+  await b.aspetta('androidFinto.stati.at(-1)?.obiettivoMl === 2400');
+  assert.deepEqual((await ultimoStato()).tasti.map((t) => t.testo), ['Sorso', 'Bicchiere', 'Rimanda']);
+  await segna('Bicchiere');
+  await b.aspetta('androidFinto.stati.at(-1).bevutoMl === 250');
+  assert.equal((await ultimoStato()).ultimaIl, Date.parse((await inArchivio('leggiBevute()'))[0].istante));
+
+  // Pulsante premuto con l'app aperta, una bevuta di ieri mai presa, e una che c'era già
+  const gia = (await inArchivio('leggiBevute()'))[0].id;
+  await b.esegui(`androidFinto.coda = [
+    { id: '${gia}', istante: Date.now(), ml: 999, tipo: 'sorso', nome: 'Sorso' },
+    { id: 'p1', istante: Date.now(), ml: 50, tipo: 'sorso', nome: 'Sorso' },
+    { id: 'p2', istante: Date.parse('2026-07-09T12:00:00+02:00'), ml: 250, tipo: 'bicchiere', nome: 'Bicchiere' },
+  ]; androidFinto.cambiato()`);
+  await quante(2);
+  await b.aspetta('androidFinto.stati.at(-1).bevutoMl === 300 && !androidFinto.coda.length');
+  assert.equal(await testo('bevuto'), '300');
+  const tutte = await inArchivio('leggiBevute()');
+  assert.equal(tutte.length, 3);
+  assert.equal(tutte.find((x) => x.id === gia).ml, 250);
+  assert.equal(tutte.find((x) => x.id === 'p1').origine, 'notifica');
+  assert.equal((await inArchivio(`leggiGiornata('2026-07-09')`)).obiettivoMl, 2400);
+}));
+
+test('notifiche: pagina Promemoria', () => conAndroid(async () => {
+  await iniziaCon();
+  await b.esegui(`location.hash = 'profilo'`);
+  await visibile('profilo');
+  assert.equal(await testo('stato-notifiche'), 'Attivi');
+  await scrivi('pesoKg', '90'); // profilo lasciato a metà: salvandolo dopo non deve annullare le scelte
+  await clicca('#apri-notifiche');
+  await visibile('notifiche');
+  const cambia = (id, valore) => b.esegui(`{ const s = document.getElementById('${id}'); s.value = '${valore}'; s.dispatchEvent(new Event('change')); }`);
+  assert.equal(await b.esegui(`document.getElementById('posto-3').value`), 'rimanda 15');
+  await cambia('posto-1', 'rimanda 5');
+  await b.aspetta(`androidFinto.stati.at(-1).tasti[0].testo === 'Rimanda 5 min'`);
+  await cambia('posto-2', '');
+  await b.aspetta(`androidFinto.stati.at(-1).tasti.length === 2`);
+  await cambia('scartata', '');
+  await b.aspetta(`androidFinto.stati.at(-1).scartataMin === 0`);
+  await clicca('#notifiche-prova');
+  await clicca('#notifiche-android');
+  assert.deepEqual(await b.esegui('androidFinto.chiamate'), ['prova', 'impostazioni']);
+
+  await b.esegui('history.back()');
+  await visibile('profilo');
+  assert.equal(await b.esegui(`document.getElementById('pesoKg').value`), '90');
+  await clicca('#profilo-salva');
+  await suOggi();
+  await b.aspetta('androidFinto.stati.at(-1).obiettivoMl === 2700');
+  assert.equal((await ultimoStato()).tasti.length, 2);
+
+  await b.esegui(`location.hash = 'notifiche'`);
+  await visibile('notifiche');
+  await clicca('#notifiche-attive');
+  await b.aspetta('androidFinto.stati.at(-1).attivi === false');
+  await b.aspetta(`document.getElementById('notifiche-scelte').hidden`);
+  await b.esegui('history.back()');
+  await suOggi();
+  assert.equal(await testo('promemoria'), 'Sarebbe ora di bere');
+}));
+
+test('notifiche: senza permesso lo dice in Oggi, e si attivano da lì', () => conAndroid(async () => {
+  await b.vai(URL_APP);
+  await b.esegui(`sessionStorage.setItem('finto', '{"permesso":false}')`);
+  await iniziaCon();
+  await visibile('attiva-notifiche');
+  await b.esegui(`location.hash = 'notifiche'`);
+  await visibile('notifiche-permesso');
+  assert.equal(await b.esegui(`document.getElementById('notifiche-prova').disabled`), true);
+  await b.esegui('history.back()');
+  await suOggi();
+  await clicca('#attiva-notifiche');
+  await b.aspetta(`document.getElementById('attiva-notifiche').hidden`);
+  assert.equal(await testo('promemoria'), 'Sarebbe ora di bere. Te lo ricordo alle 17:00');
+}));
+
+test('nel sito niente notifiche', async () => {
+  await iniziaCon();
+  assert.equal(await b.esegui(`document.getElementById('attiva-notifiche').hidden`), true);
+  await b.esegui(`location.hash = 'profilo'`);
+  await visibile('profilo');
+  assert.equal(await b.esegui(`document.getElementById('apri-notifiche').hidden`), true);
+  await b.esegui(`location.hash = 'notifiche'`);
+  await b.aspetta(`!document.getElementById('oggi').hidden`);
+  assert.deepEqual(b.errori, []);
+});
+
 test('se l’archivio non si apre lo dice, e Riprova funziona', async () => {
   await iniziaCon();
   await b.esegui(`new Promise((ok) => { const r = indexedDB.open('acqua_reminder_dati'); r.onsuccess = () => {
@@ -993,13 +1111,13 @@ test('se l’archivio non si apre lo dice, e Riprova funziona', async () => {
   await visibile('oggi');
 });
 
-test('nessuna schermata esce dai bordi a 360 px', async () => {
+test('nessuna schermata esce dai bordi a 360 px', () => conAndroid(async () => {
   await b.schermo(360, 740);
   try {
     await iniziaCon();
     await segna('Bicchiere');
     await suOggi();
-    for (const pagina of ['oggi', 'aggiungi', 'statistiche', 'nuova', 'giorno-2026-07-10', 'nuova-2026-07-09', 'profilo', 'aiuto', 'account', 'privacy']) {
+    for (const pagina of ['oggi', 'aggiungi', 'statistiche', 'nuova', 'giorno-2026-07-10', 'nuova-2026-07-09', 'profilo', 'aiuto', 'account', 'privacy', 'notifiche']) {
       await b.esegui(`location.hash = '${pagina}'`);
       await b.aspetta(`location.hash === '#${pagina}'`);
       if (pagina === 'statistiche') {
@@ -1015,7 +1133,7 @@ test('nessuna schermata esce dai bordi a 360 px', async () => {
   } finally {
     await b.schermo(390, 844);
   }
-});
+}));
 
 test('funziona offline, e ricostruisce la copia se un’altra app la cancella', async () => {
   const quanti = `(async () => { const n = (await caches.keys()).find((k) => k.startsWith('acqua-reminder-')); return n ? (await (await caches.open(n)).keys()).length : 0; })()`;

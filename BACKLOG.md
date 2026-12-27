@@ -50,6 +50,13 @@
 - 3 posti per i pulsanti: in ognuno una bevuta, un Rimanda o niente. Ogni Rimanda ha il suo tempo, 15 minuti all'inizio; se ne possono avere due
 - Notifica scartata = Rimanda di 15 minuti, tempo modificabile o spento
 - Notifica ignorata: il promemoria dopo la sostituisce e suona di nuovo
+- Scelte mie (0.8.0):
+  - Android tiene una copia dei conti di oggi e una sola sveglia. A ogni promemoria programma il successivo contando da quel momento, con le stesse regole (minimo 30 minuti, pausa massima)
+  - Se l'app non si apre da ieri, i promemoria ripartono lo stesso con l'obiettivo senza Sport e Caldo
+  - Mai fuori orario né a obiettivo raggiunto. Un Rimanda che finirebbe oltre la fine della giornata salta
+  - La notifica sparisce a mezzanotte, o se l'app segna una bevuta
+  - Pulsanti iniziali: bevuta più piccola, bevuta abituale, Rimanda 15
+  - Le scelte stanno nel profilo (`notifiche`), quindi seguono l'account
 
 ## Scelte mie, da confermare con l'uso
 

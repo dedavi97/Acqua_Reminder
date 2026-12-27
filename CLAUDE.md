@@ -18,7 +18,9 @@ Specifica e handover sono in `documenti/`, solo sul PC (il repo è pubblico). Do
 - `js/elementi.js`: `crea()` e `creaSvg()`
 - `js/changelog.js`: novità mostrate nell'Aiuto
 - `service-worker.js`: copia offline, elenco `FILE` da aggiornare per ogni file nuovo
-- `js/nativo.js`: UNICO modulo che sa se si è nell'APK e parla con Capacitor (tasto indietro, login)
+- `js/nativo.js`: UNICO modulo che sa se si è nell'APK e parla con Capacitor (tasto indietro, login, notifiche)
+- `js/promemoria.js`: pagina Promemoria e scambio con le notifiche Android. `rileggi()` chiama `allinea()`, che prende le bevute dei pulsanti e manda i conti ad Android
+- Parte Android delle notifiche, in `app-android/android/app/src/main/java/`: `Calcolo.java` (stesse regole di `prossimoPromemoria()`: cambiandone una si cambiano entrambe, un test le confronta), `Promemoria.java` (stato, sveglia, notifica), `Ricevitore.java`, `PromemoriaPlugin.java`
 - `app-android/`: involucro Android. `crea-apk.mjs` copia in `www/` i file dell'elenco `FILE` del service worker, costruisce e firma. `www/` e `node_modules/` non vanno su git
 - `prototipo/`: prova delle notifiche Android, solo sul PC (escluso in `.git/info/exclude`)
 - `strumenti/`: anteprima, guida del browser per i test, icone. Non fa parte dell'app
@@ -28,7 +30,7 @@ Specifica e handover sono in `documenti/`, solo sul PC (il repo è pubblico). Do
 - Bevuta `{ id, creatoIl, modificatoIl, eliminatoIl?, istante, ml, tipo, nome?, origine }`. `tipo` è l'id della misura scelta o `personalizzato`; `nome` è una copia, così cambiare le bevute nel Profilo non tocca il passato. Per mostrarlo: `nomeBevuta()`. Un'eliminata resta come segno, per la futura sincronizzazione; `leggiTutteLeBevute()` la restituisce, le altre letture no
 - Giornata `{ id: "AAAA-MM-GG", modificatoIl, obiettivoMl, sport, caldo, pesoUsato, sessoUsato, esclusa? }`: si crea alla prima apertura del giorno. Il profilo ricalcola solo oggi; un giorno passato cambia solo se lo si corregge a mano, con il peso di allora (`correggiGiornata()`). `esclusa` = "Non contare questo giorno"
 - Online: `utenti/{uid}/dati/{chiave}` = `{ v, tipo, modificatoIl, salvatoIl, dato }`, tipi `bevute`, `giornate`, `profilo`, `azzeramento`, `cancellazione`. In `info` ci sono `account`, `ultimo-account`, `azzeramento` e un segno `invia-<chiave>` per ogni dato da copiare: ogni scrittura nuova passa da `salva()`, che lo mette
-- Profilo: un solo oggetto, tabella `info`, chiave `profilo`. `misure: [{ id, nome, ml }]` sono i tasti del +, `abituale` l'id di quella usata per promemoria e "In pari". `convertiProfilo()` porta alla forma attuale, alla lettura, i profili vecchi (`intervalloBaseMin` fino alla 0.1.2, `mlSorso`/`mlBicchiere`/`mlBottiglia` fino alla 0.2.0), senza alzare il formato. Vale anche per i profili che arrivano dall'account, perché si leggono sempre con `leggiProfilo()`
+- Profilo: un solo oggetto, tabella `info`, chiave `profilo`. `misure: [{ id, nome, ml }]` sono i tasti del +, `abituale` l'id di quella usata per promemoria e "In pari". `convertiProfilo()` porta alla forma attuale, alla lettura, i profili vecchi (`intervalloBaseMin` fino alla 0.1.2, `mlSorso`/`mlBicchiere`/`mlBottiglia` fino alla 0.2.0), senza alzare il formato. Vale anche per i profili che arrivano dall'account, perché si leggono sempre con `leggiProfilo()`. `notifiche: { tasti, scartataMin }` manca finché non si cambia qualcosa: si legge con `notificheDi()`
 
 ## Regole di lavoro
 

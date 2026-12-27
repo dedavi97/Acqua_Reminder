@@ -20,6 +20,7 @@ const FILE = [
   'js/modello.js',
   'js/nativo.js',
   'js/pagina-statistiche.js',
+  'js/promemoria.js',
   'js/sincronia.js',
   'js/statistiche.js',
   'js/vendor/firebase/firebase-app.js',

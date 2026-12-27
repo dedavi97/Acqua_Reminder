@@ -11,13 +11,14 @@ import {
   accedi, avviaAccount, cancellaOnline, caricaTutti, eliminaDaQui, esci, lasciaSoloQui, preparaAccesso, sincronizza, statoAccount,
 } from './account.js';
 import { nelTelefono, quandoIndietro } from './nativo.js';
+import { allinea, avviaNotifiche, conNotifiche, disegnaPaginaNotifiche, disegnaVoceNotifiche, statoNotifiche } from './promemoria.js';
 import { NOVITA } from './changelog.js';
 import { crea } from './elementi.js';
 import { disegnaStatistiche, nomeGiorno } from './pagina-statistiche.js';
 import { spostaGiorno } from './statistiche.js';
 
 const $ = (id) => document.getElementById(id);
-const PAGINE = ['oggi', 'aggiungi', 'nuova', 'statistiche', 'profilo', 'aiuto', 'account', 'privacy'];
+const PAGINE = ['oggi', 'aggiungi', 'nuova', 'statistiche', 'profilo', 'aiuto', 'account', 'privacy', ...(conNotifiche ? ['notifiche'] : [])];
 const SEMPRE = ['aiuto', 'privacy']; // si aprono anche senza profilo o con i dati guasti
 const DEL_GIORNO = /^(giorno|nuova)-(\d{4}-\d{2}-\d{2})$/; // #giorno-2026-07-09, e #nuova-... per aggiungervi una bevuta
 const MODIFICA = 'modifica-'; // indirizzo #modifica-<id>: stesso modulo di "nuova"
@@ -83,6 +84,7 @@ async function rileggi() {
   bevute = ordinaRecenti(lette);
   profilo = letto;
   giornata = nuova;
+  allinea(); // non si aspetta: aggiorna le notifiche con i dati appena letti
 }
 
 // Passata la mezzanotte con l'app aperta, si passa al giorno nuovo.
@@ -156,6 +158,7 @@ function ridisegna() {
   if (!$('oggi').hidden) disegnaOggi();
   if (!$('statistiche').hidden) mostraStatistiche().catch(console.error);
   if (!$('giorno').hidden) mostraGiorno().catch(console.error);
+  if (!$('notifiche').hidden) disegnaPaginaNotifiche();
 }
 
 async function mostraStatistiche() {
@@ -342,12 +345,16 @@ function disegnaOggi() {
   const atteso = testoMl(Math.round(ritmo.attesoMl / 10) * 10);
   $('quadro').setAttribute('aria-label', `Bevuti ${numero(bevutoMl)} di ${testoMl(obiettivoMl)}, ${percento}%. Dovresti essere a ${atteso}`);
   const { stato, quando } = prossimoPromemoria({ profilo, obiettivoMl, bevutoMl, ultimaIl: bevute[0]?.istante, adesso });
+  const android = statoNotifiche(); // null nel sito
+  const spenti = conNotifiche && profilo.promemoriaAttivi === false;
+  const torna = android?.permesso && !spenti && android.quando > adesso && dataLocale(android.quando) === giornata.id;
   scrivi('promemoria', {
     raggiunto: 'Obiettivo raggiunto 🎉',
-    ora: 'Sarebbe ora di bere',
-    programmato: `Prossimo promemoria alle ${quando && oraLocale(quando)}`,
+    ora: `Sarebbe ora di bere${torna ? `. Te lo ricordo alle ${oraLocale(android.quando)}` : ''}`,
+    programmato: spenti ? 'Promemoria spenti' : `Prossimo promemoria alle ${quando && oraLocale(quando)}`,
     nessuno: ritmo.fase === 'dopo' ? '' : 'Per oggi nessun altro promemoria',
   }[stato]);
+  $('attiva-notifiche').hidden = spenti || android?.permesso !== false;
 
   for (const id of ['sport', 'caldo']) $(id).setAttribute('aria-checked', giornata[id]);
   $('lista-vuota').hidden = bevute.length > 0;
@@ -459,6 +466,7 @@ function usaModulo(m) {
     $('benvenuto').hidden = !!profilo;
     $('benvenuto-account').hidden = !!profilo;
     $('apri-account').hidden = !profilo;
+    disegnaVoceNotifiche();
     $('altri-campi').hidden = !profilo;
     $('zona-ricomincia').hidden = !profilo;
     disegnaScelte();
@@ -616,7 +624,7 @@ function disegnaAbituale() {
 async function salvaModuloProfilo() {
   leggiCampi();
   const primaVolta = !profilo;
-  const { profilo: nuovo, errori } = creaProfilo(modulo.bozza);
+  const { profilo: nuovo, errori } = creaProfilo({ ...modulo.bozza, promemoriaAttivi: profilo?.promemoriaAttivi, notifiche: profilo?.notifiche }); // cambiano nella loro pagina
   mostraErrori(errori);
   if (!nuovo) return;
   const salvato = await scriviDati(
@@ -776,4 +784,11 @@ if (location.hash !== '#oggi') {
 }
 await caricaDati();
 avviaOffline().catch(console.error);
+avviaNotifiche({
+  dati: () => ({ profilo, giornata, bevute }),
+  arrivate: async () => { await rileggi(); ridisegna(); sincronizza().catch(console.error); },
+  cambia: () => { ridisegna(); disegnaVoceNotifiche(); },
+  salva: (nuovo) => scriviDati(() => salvaProfilo(nuovo, giornata), 'Non sono riuscito a salvare. Riprova.'),
+  avvisa,
+});
 if (!guasto) avviaAccount({ cambia: disegnaAccount, arrivano: arrivanoDati }).catch(console.error);

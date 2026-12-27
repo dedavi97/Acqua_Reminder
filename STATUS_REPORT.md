@@ -1,6 +1,6 @@
 # Stato del progetto
 
-Versione **0.7.1**, 27 dicembre 2026. Tappa 6 di 7, non ancora pubblicata (la 1.0.0 è la 7).
+Versione **0.8.0**, 27 dicembre 2026. Tappa 7 di 7, in prova e non ancora pubblicata. Quando le notifiche vanno bene diventa la 1.0.0.
 
 ## Funziona
 
@@ -12,14 +12,15 @@ Versione **0.7.1**, 27 dicembre 2026. Tappa 6 di 7, non ancora pubblicata (la 1.
 - Giorni passati da rivedere e correggere, giorni da non contare, Ricomincia da zero
 - Account Google facoltativo, copia online, privacy
 - Uso offline
+- App Android con notifiche (0.8.0, da provare sul Pixel)
 
 ## Da fare
 
-- Prova a mano della sincronizzazione tra telefono e PC
-- Notifiche (prototipo già provato): vedi `BACKLOG.md`
+- Qualche giorno di uso normale delle notifiche sul telefono, poi la 1.0.0
 
 ## Limiti attuali
 
-- Nessuna notifica: arriva con l'APK (tappa 7)
+- Notifiche solo nell'app Android, con qualche minuto di ritardo possibile
+- Una bevuta segnata dal PC cambia i promemoria del telefono solo quando si apre l'app. Una segnata dalla notifica va online quando si apre l'app
 - Senza account i dati stanno su un solo dispositivo, senza copia
 - Dal sito all'APK i dati passeranno con l'account

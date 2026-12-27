@@ -1,6 +1,15 @@
 // Novità mostrate nell'app, in parole semplici. La più recente per prima.
 export const NOVITA = [
   {
+    versione: '0.8.0',
+    nome: 'Te lo ricordo io',
+    data: '27 dicembre 2026',
+    voci: [
+      'Nell’app Android arrivano le notifiche, con i pulsanti per segnare la bevuta o rimandare senza aprire l’app.',
+      'In Profilo, poi Promemoria: scegli i pulsanti, cosa succede se scarti la notifica, e fai una prova.',
+    ],
+  },
+  {
     versione: '0.7.1',
     nome: 'Più ferma',
     data: '27 dicembre 2026',

@@ -39,7 +39,6 @@ export const PROFILO_PREDEFINITO = {
 
 const MINUTO = 60 * 1000;
 const INTERVALLO_MINIMO = 30;
-const MINUTI_RIMANDA = 30;
 
 /* ---------- Date e testi ---------- */
 
@@ -158,6 +157,7 @@ export function creaProfilo(bozza, adesso = new Date()) {
       abituale: bozza.abituale,
       pausaMassimaMin,
       promemoriaAttivi: bozza.promemoriaAttivi ?? true,
+      ...(bozza.notifiche && { notifiche: bozza.notifiche }),
     },
   };
 }
@@ -272,8 +272,42 @@ export function prossimoPromemoria({ profilo, obiettivoMl, bevutoMl, ultimaIl = 
   return { stato: quando <= adesso ? 'ora' : 'programmato', quando };
 }
 
-// "Rimanda" della notifica (APK): fra 30 minuti, senza registrare nulla.
-export function rimanda(profilo, adesso) {
-  const quando = new Date(adesso.getTime() + MINUTI_RIMANDA * MINUTO);
-  return quando > finestra(profilo, adesso).fine ? { stato: 'nessuno', quando: null } : { stato: 'programmato', quando };
+/* ---------- Notifiche, solo nell'app Android ---------- */
+
+export const MINUTI_RIMANDA = [5, 10, 15, 20, 30, 45, 60];
+const RIMANDA_INIZIALE = 15;
+
+// Tre posti: { misura: id }, { rimanda: minuti } o null. scartataMin: 0 = aspetta il promemoria dopo.
+// Finché non si sceglie nulla: la bevuta più piccola, quella abituale (o la successiva) e Rimanda.
+export function notificheDi(profilo) {
+  if (profilo.notifiche) return profilo.notifiche;
+  const [piccola, ...altre] = ordinaMisure(profilo.misure);
+  const abituale = misuraAbituale(profilo);
+  const seconda = abituale.id !== piccola.id ? abituale : altre[0];
+  return { tasti: [{ misura: piccola.id }, seconda ? { misura: seconda.id } : null, { rimanda: RIMANDA_INIZIALE }], scartataMin: RIMANDA_INIZIALE };
+}
+
+// Tutto quello che serve ad Android per ricordare di bere ad app chiusa (Promemoria.java).
+// bevute: di oggi, dalla più recente. Un tasto con una bevuta che non c'è più non si mostra.
+export function statoPerNotifiche({ profilo, giornata, bevute }) {
+  const { tasti, scartataMin } = notificheDi(profilo);
+  const dueRimanda = tasti.filter((t) => t?.rimanda).length > 1;
+  return {
+    attivi: profilo.promemoriaAttivi !== false,
+    giorno: giornata.id,
+    inizio: profilo.inizioGiornata,
+    fine: profilo.fineGiornata,
+    pausaMassimaMin: profilo.pausaMassimaMin,
+    mlAbituale: misuraAbituale(profilo).ml,
+    obiettivoMl: giornata.obiettivoMl,
+    obiettivoBaseMl: calcolaObiettivo(profilo),
+    bevutoMl: totaleMl(bevute),
+    ultimaIl: bevute.length ? Date.parse(bevute[0].istante) : 0,
+    scartataMin,
+    tasti: tasti.map((t) => {
+      if (t?.rimanda) return { testo: dueRimanda ? `Rimanda ${t.rimanda} min` : 'Rimanda', rimanda: t.rimanda };
+      const m = profilo.misure.find((x) => x.id === t?.misura);
+      return m && { testo: m.nome, tipo: m.id, nome: m.nome, ml: m.ml };
+    }).filter(Boolean),
+  };
 }

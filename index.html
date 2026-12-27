@@ -45,6 +45,7 @@
       <div class="ritmo" role="status">
         <h1 id="ritmo"></h1>
         <p id="promemoria"></p>
+        <button class="suggerimento" id="attiva-notifiche" data-chiedi type="button" hidden>Attiva le notifiche</button>
       </div>
       <div class="interruttori" role="group" aria-label="Com’è la giornata">
         <button class="interruttore" id="sport" type="button" role="switch"><span>Sport<span class="effetto"> +500 ml</span></span></button>
@@ -108,6 +109,7 @@
         <p class="nota" data-stato-account role="status"></p>
       </div>
       <a class="riga-scelta" id="apri-account" href="#account"><span>Account e copia online<small data-stato-account></small></span><span class="freccia" aria-hidden="true">›</span></a>
+      <a class="riga-scelta" id="apri-notifiche" href="#notifiche" hidden><span>Promemoria<small id="stato-notifiche"></small></span><span class="freccia" aria-hidden="true">›</span></a>
       <form id="modulo-profilo" novalidate>
         <div class="campo" data-campo="pesoKg">
           <label class="etichetta" for="pesoKg">Peso in kg</label>
@@ -212,7 +214,18 @@
           </ul>
           <p>Non passano mai meno di 30 minuti, né più della <strong>pausa massima</strong> che scegli nel Profilo. Il primo promemoria del giorno è all’inizio della giornata.</p>
           <p><strong>Perché è diverso da “Indietro” e “Avanti”?</strong> Quelli ti confrontano con dove dovresti essere adesso, cioè con la tacca. Il promemoria invece guarda in avanti: quanto ti manca da qui a fine giornata.</p>
-          <p>Per ora l’app non manda notifiche: l’orario si legge nella pagina Oggi.</p>
+        </details>
+        <details>
+          <summary>Le notifiche</summary>
+          <p>Le manda solo l’<strong>app Android</strong>. Nel sito l’orario si legge nella pagina Oggi.</p>
+          <p>Arrivano tra l’inizio e la fine della giornata, finché non raggiungi l’obiettivo. Per risparmiare batteria Android può farle arrivare qualche minuto dopo.</p>
+          <ul>
+            <li><strong>Pulsanti:</strong> segnano una bevuta o rimandano, senza aprire l’app. Li scegli in Profilo, poi Promemoria.</li>
+            <li><strong>Se la scarti:</strong> torna dopo 15 minuti, o dopo il tempo che scegli.</li>
+            <li><strong>Se la ignori:</strong> la sostituisce il promemoria dopo, che suona di nuovo.</li>
+          </ul>
+          <p>Le bevute segnate dalla notifica vanno online appena apri l’app. Se bevi e lo segni dal PC, il telefono lo sa quando apri l’app: fino ad allora può ricordartelo lo stesso.</p>
+          <p>Se tardano molto o non arrivano: impostazioni di Android, App, Acqua Reminder, Batteria, <strong>Senza limitazioni</strong>. Se dalle impostazioni premi “Forza interruzione”, i promemoria ripartono quando riapri l’app.</p>
         </details>
         <details>
           <summary>Le statistiche</summary>
@@ -277,6 +290,37 @@
         <div class="pila"><button class="pulsante pericolo" id="account-cancella" type="button">Cancella i dati online</button></div>
       </div>
       <p class="nota"><a href="#privacy">Privacy: chi può vedere i tuoi dati</a></p>
+    </section>
+
+    <section id="notifiche" class="pagina sopra" hidden>
+      <div class="sopra-testa"><h1>Promemoria</h1><button class="tondo" data-chiudi type="button" aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <button class="riga-scelta" id="notifiche-attive" type="button" role="switch"><span>Ricordami di bere<small>Una notifica quando è ora, solo tra inizio e fine giornata.</small></span><span class="leva"></span></button>
+      <div class="scheda spazio" id="notifiche-permesso" hidden>
+        <p>Android non lascia passare le notifiche di Acqua Reminder.</p>
+        <button class="pulsante primario" data-chiedi type="button">Permetti le notifiche</button>
+      </div>
+      <div id="notifiche-scelte">
+        <div class="campo">
+          <h2>Pulsanti della notifica</h2>
+          <p class="nota">Segnano la bevuta senza aprire l’app. Le bevute sono quelle del Profilo.</p>
+          <label class="etichetta spazio" for="posto-1">Primo</label><select id="posto-1"></select>
+          <label class="etichetta spazio" for="posto-2">Secondo</label><select id="posto-2"></select>
+          <label class="etichetta spazio" for="posto-3">Terzo</label><select id="posto-3"></select>
+        </div>
+        <div class="campo">
+          <h2>Se la scarti</h2>
+          <select class="spazio" id="scartata" aria-label="Se scarti la notifica"></select>
+          <p class="nota">Se invece la ignori, resta lì finché non arriva quella dopo.</p>
+        </div>
+        <div class="campo">
+          <h2>Prova</h2>
+          <p class="nota">Arriva dopo 5 secondi: puoi anche bloccare lo schermo. I pulsanti funzionano davvero: se segni una bevuta per prova, poi eliminala dalla lista.</p>
+          <div class="pila spazio">
+            <button class="pulsante secondario" id="notifiche-prova" type="button">Manda una notifica di prova</button>
+            <button class="pulsante secondario" id="notifiche-android" type="button">Suono e impostazioni di Android</button>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section id="privacy" class="pagina sopra" hidden>

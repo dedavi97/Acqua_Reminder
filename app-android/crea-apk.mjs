@@ -35,6 +35,7 @@ for (const f of [...file, 'js/vendor/firebase/LICENSE']) {
 
 if (!existsSync(join(QUI, 'node_modules'))) esegui('npm ci --legacy-peer-deps --no-audit --no-fund', QUI);
 esegui('npx cap sync android', QUI);
+esegui('.\\gradlew.bat testDebugUnitTest --console=plain -q', join(QUI, 'android')); // le notifiche: PromemoriaTest.java
 esegui('.\\gradlew.bat assembleRelease --console=plain -q', join(QUI, 'android'));
 const uscita = join(APP, `Acqua_Reminder_${versione}.apk`);
 cpSync(join(QUI, 'android', 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk'), uscita);
