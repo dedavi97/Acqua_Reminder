@@ -7,7 +7,7 @@
 3. ✓ Bevute configurabili e bevuta abituale (0.3.0), prima dell'APK
 4. ✓ Statistiche più semplici, giorni passati, Ricomincia da zero (0.4.0), calendario e periodi (0.5.0, 0.5.1)
 5. ✓ Login Google, sincronizzazione, privacy (0.6.0, 0.6.1), prima sul sito. L'Account si apre dal Profilo
-6. APK con Capacitor e login Google (0.7.0), stesso progetto Firebase del sito: i dati passano con l'account
+6. ✓ APK con Capacitor e login Google (0.7.0, provato sul Pixel; 0.7.1), stesso progetto Firebase del sito: i dati passano con l'account
 7. Notifiche (0.8.x, versioni di prova per Davide). Sono l'ultima funzione: quando vanno bene sul suo telefono escono come 1.0.0
 8. Dopo la 1.0.0: solo correzioni, e le idee nuove che nascono dall'uso
 
@@ -29,6 +29,7 @@
 - I giorni passati stanno in un calendario mensile, non in una lista. Periodi: 7, 30, 1 anno, date a scelta (27/12/2026)
 - Il calendario torna indietro senza limiti, anche nei mesi vuoti. Nella barra in basso la pagina scelta ha solo il colore, niente lineetta (27/12/2026)
 - Niente orari diversi nel weekend
+- Niente stiramento a fine lista: dà fastidio (27/12/2026)
 - L'app la usano Davide e gli amici a cui la offre, non è aperta a tutti
 - La 1.0.0 è la versione che contiene l'ultima funzione prevista, le notifiche (27/12/2026)
 - L'APK si scarica dalle Release di GitHub, non sta tra i file del repo. La chiave di firma non va mai su GitHub (27/12/2026)

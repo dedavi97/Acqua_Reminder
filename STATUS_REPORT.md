@@ -1,6 +1,6 @@
 # Stato del progetto
 
-Versione **0.7.0**, 27 dicembre 2026. Tappa 6 di 7, non ancora pubblicata (la 1.0.0 è la 7).
+Versione **0.7.1**, 27 dicembre 2026. Tappa 6 di 7, non ancora pubblicata (la 1.0.0 è la 7).
 
 ## Funziona
 
@@ -16,7 +16,6 @@ Versione **0.7.0**, 27 dicembre 2026. Tappa 6 di 7, non ancora pubblicata (la 1.
 ## Da fare
 
 - Prova a mano della sincronizzazione tra telefono e PC
-- Prova dell'APK sul telefono: login, tasto indietro, barre di sistema
 - Notifiche (prototipo già provato): vedi `BACKLOG.md`
 
 ## Limiti attuali

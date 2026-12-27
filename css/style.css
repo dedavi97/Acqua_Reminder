@@ -29,6 +29,8 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
+/* A fine lista la pagina si ferma e basta, senza lo stiramento di Android. */
+html, body, dialog { overscroll-behavior: none; }
 html { color-scheme: dark; background: var(--sfondo); }
 body { margin: 0 auto; max-width: 560px; font: 400 16px/1.5 var(--corpo); color: var(--testo); -webkit-tap-highlight-color: transparent; }
 button, input { font-family: inherit; }

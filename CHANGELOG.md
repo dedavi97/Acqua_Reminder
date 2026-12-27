@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1 "Più ferma" (2026-12-27)
+
+- Tolto lo stiramento a fine scorrimento, nell'app e nel sito. Nel sito non c'è più nemmeno "tira per ricaricare"
+
 ## 0.7.0 "Sul telefono" (2026-12-27)
 
 - App Android con Capacitor in `app-android/`: stessi file del sito, login Google nativo, tasto indietro

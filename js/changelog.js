@@ -1,6 +1,12 @@
 // Novità mostrate nell'app, in parole semplici. La più recente per prima.
 export const NOVITA = [
   {
+    versione: '0.7.1',
+    nome: 'Più ferma',
+    data: '27 dicembre 2026',
+    voci: ['A fine lista la pagina si ferma, senza più allungarsi.'],
+  },
+  {
     versione: '0.7.0',
     nome: 'Sul telefono',
     data: '27 dicembre 2026',
